@@ -151,7 +151,7 @@ that .NET might read differently. Each rule is covered by a unit test.
   are rejected, as is the bare `\p` of a pattern without the flag, which JavaScript would read as the letter `p`.
 - *Character escapes.* `\t`, `\n`, `\r`, `\f`, `\v`, `\0` (not followed by a digit), `\cX`, `\xHH`, `\uHHHH`, and, with
   the `u` flag, `\u{H..}` are translated. The braced form takes any number of hexadecimal digits, leading zeros
-  included (`\u{00000041}` is `A`, as in Node.js v22.18.0), and is rejected only when the value is above 10FFFF, when it
+  included (`\u{00000041}` is `A`, as in Node.js), and is rejected only when the value is above 10FFFF, when it
   is empty, or when it holds anything but hexadecimal digits (no sign, no space). An escaped punctuation character
   stands for itself. An escaped letter or digit
   that is not one of the escapes above is rejected, because JavaScript reads it as the plain letter but .NET gives many
@@ -230,12 +230,13 @@ same value.
 - A pattern is matched on UTF-16 code units, and the columns that the checker reports count UTF-16 code units, as the
   text of cspell does. With the `u` flag the translation reads characters outside the basic plane whole (the dot,
   negated classes, negated shorthands, properties, classes with such characters, and surrogates that are not halves of a
-  pair), as JavaScript does; this was recorded from Node.js v22.18.0 on 211 cases. A back-reference with the `u` flag
-  compares code units, which is the same as comparing the characters.
-- Case folding follows JavaScript exactly as far as the table goes: the table is what Node.js 22 (Unicode 16) does, so a
-  character that a later Unicode version gives a case (and a newer JavaScript engine therefore folds) is not folded
-  until the table is regenerated, and a character that .NET treats as cased is not folded unless the table says so.
-  Nothing depends on the platform or the .NET version.
+  pair), as JavaScript does; this was recorded from Node.js on 211 cases (the header of
+  `javascript-unicode-matches.txt` names the Node.js release). A back-reference with the `u` flag compares code units,
+  which is the same as comparing the characters.
+- Case folding follows JavaScript exactly as far as the table goes: the table is what the Node.js it was recorded from
+  (Unicode 16) does, so a character that a later Unicode version gives a case (and a newer JavaScript engine therefore
+  folds) is not folded until the table is regenerated, and a character that .NET treats as cased is not folded unless
+  the table says so. Nothing depends on the platform or the .NET version.
 - Characters outside the basic plane have a case only with the `u` flag, as in JavaScript. `\p{..}` and `\P{..}` follow
   the Unicode general categories of the .NET runtime, which are those of the Unicode version of that runtime and not
   those of Node.js, so a character assigned in a recent Unicode version can be in a category in one and not in the

@@ -2,13 +2,13 @@
 # Spell-Checking with TextLint
 #
 # PURPOSE:
-# - Spell-check this repository with its own released tool
+# - Spell-check this repository with the TextLint tool built from it (never an earlier release)
 # - Misspelled words should be fixed in the source
 # - NEVER add a misspelled word to the 'words' list
 # - PROPOSE only genuine technical terms/names as needed
 #
-# Run from the repository root (the pinned tool is restored by 'dotnet tool restore'):
-#   dotnet textlint
+# Run from the repository root (builds src/DemaConsulting.TextLint.Tool and runs it):
+#   pwsh ./lint.ps1 -Check textlint
 #
 # WHERE AN EXCEPTION BELONGS:
 # - Never ours (vendored, generated, build output): 'ignorePaths'. It always wins and cannot use '!'.

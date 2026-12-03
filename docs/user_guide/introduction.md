@@ -879,7 +879,7 @@ wrote:
   `u` flag the simple case folding applies, so the Kelvin sign matches `k`, `ſ` matches `s`, and `ß` matches `ẞ`; a
   class such as `[a-z]` or `\w` then includes them, and `\W` and `[^a-z]` exclude them. Characters outside the basic
   plane are folded only with the `u` flag. The translator expands each letter and class into the equivalent
-  characters, using a table that was recorded from Node.js 22 (Unicode 16) and is part of TextLint, so a pattern
+  characters, using a table that was recorded from Node.js (Unicode 16) and is part of TextLint, so a pattern
   means the same on every operating system and with every .NET version; nothing is computed from the casing of the
   computer or of .NET. A character that a later Unicode version gives a case is folded when the table is regenerated.
   A back-reference cannot be used with the `i` flag (the pattern is rejected with that reason), because .NET could

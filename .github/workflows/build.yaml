@@ -41,6 +41,7 @@ jobs:
       # === CAPTURE TOOL VERSIONS ===
       # This section captures the versions of all tools used in the build process.
       # Downstream projects: Add any additional tools to capture here.
+      # TextLint is not captured: the build notes already record the version being built.
 
       - name: Capture tool versions
         shell: bash
@@ -49,7 +50,7 @@ jobs:
           echo "Capturing tool versions..."
           dotnet versionmark --capture --job-id "quality" \
             --output "artifacts/versionmark-quality.json" -- \
-            dotnet git versionmark textlint lintmark yamllint
+            dotnet git versionmark lintmark yamllint
           echo "✓ Tool versions captured"
 
       # === CAPTURE OTS SELF-VALIDATION RESULTS ===
@@ -79,9 +80,11 @@ jobs:
       # This section runs the linting and quality checks for the project.
       # Downstream projects: Add any additional quality check steps here.
 
+      # TextLint spell-checks this repository with the tool built by this run, so its check is left out here (before
+      # the tool's tests and self-validation) and runs in the build-docs job instead.
       - name: Run linters
         shell: pwsh
-        run: ./lint.ps1 -All
+        run: ./lint.ps1 -All -Skip textlint
 
       # === UPLOAD ARTIFACTS ===
       # This section uploads all generated artifacts for use by downstream jobs.
@@ -522,12 +525,56 @@ jobs:
       contents: read
 
     steps:
-      # === CHECKOUT AND DOWNLOAD ARTIFACTS ===
-      # This section retrieves the code and all necessary artifacts from previous jobs.
-      # Downstream projects: Add any additional artifact downloads here.
+      # === CHECKOUT ===
+      # This section retrieves the code.
 
       - name: Checkout
         uses: actions/checkout@v7
+
+      - name: Setup dotnet
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.x
+
+      # === SELF-HOSTED SPELL CHECK ===
+      # TextLint spell-checks its own repository with the package this run built, never an earlier release.
+      # This job needs the build and integration-test jobs, so the package has passed its unit tests and
+      # self-validation before it is used; the quality-checks job leaves this check out (lint.ps1 -Skip textlint).
+      # The check runs before the job artifacts are downloaded so it sees only the checked-out repository. The
+      # tool is installed into an explicit folder and invoked by full path.
+
+      - name: Download package
+        uses: actions/download-artifact@v8
+        with:
+          name: packages-windows-latest
+          path: ${{ runner.temp }}/textlint-packages
+
+      - name: Install built TextLint from package
+        shell: bash
+        run: |
+          PACKAGES="${RUNNER_TEMP}/textlint-packages"
+          echo "Installing package version ${{ inputs.version }} from: ${PACKAGES}"
+          TOOL_DIR="${RUNNER_TEMP}/textlint-tool"
+          dotnet tool install \
+            --tool-path "${TOOL_DIR}" \
+            --add-source "${PACKAGES}" \
+            --version ${{ inputs.version }} \
+            DemaConsulting.TextLint.Tool
+          if [ "${RUNNER_OS}" = "Windows" ]; then
+            echo "TEXTLINT_EXE=${TOOL_DIR}/textlint.exe" >> "${GITHUB_ENV}"
+          else
+            echo "TEXTLINT_EXE=${TOOL_DIR}/textlint" >> "${GITHUB_ENV}"
+          fi
+
+      - name: Spell-check repository with built TextLint
+        shell: bash
+        run: >
+          "${TEXTLINT_EXE}"
+          --root .
+
+      # === DOWNLOAD ARTIFACTS ===
+      # This section retrieves all necessary artifacts from previous jobs.
+      # Downstream projects: Add any additional artifact downloads here.
 
       - name: Download all job artifacts
         uses: actions/download-artifact@v8
@@ -541,17 +588,13 @@ jobs:
       # This section installs all required dependencies and tools for document generation.
       # Downstream projects: Add any additional dependency installations here.
 
-      - name: Setup dotnet
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 10.x
-
       - name: Restore Tools
         run: dotnet tool restore
 
       # === CAPTURE TOOL VERSIONS ===
       # This section captures the versions of all tools used in the build process.
       # Downstream projects: Add any additional tools to capture here.
+      # TextLint is not captured: the build notes already record the version being built.
 
       - name: Capture tool versions for build-docs
         shell: bash
@@ -561,7 +604,7 @@ jobs:
           dotnet versionmark --capture --job-id "build-docs" \
             --output "artifacts/versionmark-build-docs.json" -- \
             dotnet git pandoc weasyprint sarifmark sonarmark reqstream \
-            buildmark versionmark reviewmark fileassert textlint sysml2tools canvasnet
+            buildmark versionmark reviewmark fileassert sysml2tools canvasnet
           echo "✓ Tool versions captured"
 
       # === PREPARE DOCUMENT OUTPUT ===

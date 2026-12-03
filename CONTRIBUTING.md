@@ -213,20 +213,22 @@ spell-checking failure. Doing so defeats the purpose of spell-checking and reduc
 
 #### Checking This Repository with TextLint
 
-TextLint spell-checks its own repository with `.textlint.yaml`, using the pinned `DemaConsulting.TextLint.Tool`
-release restored by `dotnet tool restore`, which is also how `lint.ps1` runs it. To run the released tool directly:
+TextLint spell-checks its own repository with `.textlint.yaml`, using the tool built from this repository and never an
+earlier release of it. `lint.ps1` builds `src/DemaConsulting.TextLint.Tool` (Release, `net10.0`) and runs it:
 
 ```pwsh
-dotnet tool restore
-dotnet textlint
+pwsh ./lint.ps1 -Check textlint
 ```
 
-To check the repository with the tool built from source after a Release build:
+To run the built tool directly after a Release build:
 
 ```pwsh
-dotnet build --configuration Release
-dotnet src/DemaConsulting.TextLint.Tool/bin/Release/net10.0/DemaConsulting.TextLint.Tool.dll --root .
+dotnet run --project src/DemaConsulting.TextLint.Tool --configuration Release --framework net10.0 --no-build -- --root .
 ```
+
+In CI the quality-checks job runs `lint.ps1 -All -Skip textlint`, because the tool has not been built and tested yet at
+that point. The build-docs job, which runs after the unit tests and the self-validation of every integration-test job
+have passed, installs the tool package built by the same run and spell-checks the repository with it.
 
 The run prints every finding as `file(line,column): error: ...`, ends with a summary such as
 `Checked 351 file(s): 0 issue(s) in 0 file(s)`, and exits with 0 only when there are no findings. Fix a misspelling or a
