@@ -30,10 +30,26 @@ Registers a handler for Ctrl+C that cancels a token (and cancels the console's d
 can stop cleanly), and then calls `HelpCommand.Default.TryRun(args, out exitCode)`. The `help` command is not an
 option, so `Context.Create` would reject it; when the help command answers, `Main` returns its exit code.
 Otherwise it creates a `Context` using `Context.Create(args)`, calls `RunCancelable(context, token)`,
-and returns `context.ExitCode`; the handler is removed again in a `finally`. Catches `ArgumentException` and
-`InvalidOperationException` — writes
+and returns `context.ExitCode`; the handler is removed again in a `finally`. Catches any exception for which
+`IsExpectedError` returns true — writes
 `"Error: {message}"` to stderr and returns 1. Catches any other `Exception` — writes
 `"Unexpected error: {message}"` to stderr and re-throws so the runtime can record it.
+
+**IsExpectedError**: Classifies an exception that reached `Main`.
+
+- *Parameters*: `Exception ex` — the exception; not null.
+- *Returns*: `bool` — true for `ArgumentException`, `InvalidOperationException`, `IOException`
+  (and its subclasses, such as `FileNotFoundException`), `UnauthorizedAccessException`,
+  `FormatException`, and `InvalidDataException`; false otherwise.
+- *Preconditions*: None.
+- *Postconditions*: None; the method has no side effects.
+
+The listed failures are caused by what the user supplied (arguments, files, or data), so they are reported as a
+plain error rather than as a defect. The tool parses no JSON or XML and has no network code. The library's own
+input exceptions (`InvalidGlobPatternException` and `InvalidPatternException`) derive from `ArgumentException`,
+and the library reports YAML errors of a settings file as diagnostics instead of throwing them, so the list
+already covers every parser failure that can reach `Main`; a parser exception that does not derive from these
+types is added to this single list.
 
 **Run**: Runs the program logic without a way to cancel it; it is `RunCancelable` with a token that is never
 canceled, and is the form used by self-validation.
@@ -76,10 +92,10 @@ linting logic.
 
 ### Error Handling
 
-`Main` handles errors at two levels. Expected errors (`ArgumentException` and
-`InvalidOperationException`) are written to stderr as `"Error: {message}"` and cause exit
-code 1 without a stack trace. These two are written to stderr even when `--silent` was given, because the
-command line could not be understood and no `Context` exists to honor the option; this is also what the
+`Main` handles errors at two levels. Expected errors (those for which `IsExpectedError` returns true: argument,
+operation, file-system, and bad-data exceptions) are written to stderr as `"Error: {message}"` and cause exit
+code 1 without a stack trace. They are written to stderr even when `--silent` was given, because they escaped
+before or outside the `Context` (see *Error reporting* in the system design); this is also what the
 other tools of the family do. Unexpected errors (`Exception`) are written to stderr as
 `"Unexpected error: {message}"` and re-thrown so the runtime can record them in event logs.
 `Run`, `RunCancelable`, `PrintBanner`, `PrintHelp`, and `RunToolLogic` do not catch exceptions; all errors

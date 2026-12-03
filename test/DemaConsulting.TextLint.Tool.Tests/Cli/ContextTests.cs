@@ -208,6 +208,48 @@ public class ContextTests
     }
 
     /// <summary>
+    ///     Test that argument error messages are exactly the intended text, with no parameter-name suffix.
+    /// </summary>
+    /// <param name="argument">The single argument that cannot be parsed.</param>
+    /// <param name="expectedMessage">The exact message Program prints after "Error: ".</param>
+    [Theory]
+    [InlineData("--unknown", "Unsupported argument '--unknown'")]
+    [InlineData("", "A file pattern argument must not be empty")]
+    [InlineData("--log", "--log requires a filename argument")]
+    [InlineData("--depth", "--depth requires an integer between 1 and 6 for a heading depth argument")]
+    public void Context_Create_InvalidArgument_MessageHasNoParameterName(string argument, string expectedMessage)
+    {
+        // Act: parse the argument
+        var exception = Assert.Throws<ArgumentException>(() => Context.Create([argument]));
+
+        // Assert: the message is the intended text only, as Program prints it to the user
+        Assert.Equal(expectedMessage, exception.Message);
+    }
+
+    /// <summary>
+    ///     Test that an option of the tool given in place of a value is reported as a missing value for every
+    ///     option that takes a value.
+    /// </summary>
+    /// <param name="option">The option that takes a value.</param>
+    [Theory]
+    [InlineData("--log")]
+    [InlineData("--results")]
+    [InlineData("--result")]
+    [InlineData("--depth")]
+    [InlineData("--config")]
+    [InlineData("--root")]
+    [InlineData("--language")]
+    [InlineData("--max-parallelism")]
+    public void Context_Create_ValueOptionFollowedByToolOption_ThrowsArgumentException(string option)
+    {
+        // Act: give another option of the tool where the value belongs
+        var exception = Assert.Throws<ArgumentException>(() => Context.Create([option, "--silent"]));
+
+        // Assert: the missing-value error names the option instead of taking '--silent' as the value
+        Assert.StartsWith($"{option} requires ", exception.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     ///     Test creating a context with --log flag but no value throws exception.
     /// </summary>
     [Fact]
@@ -503,6 +545,71 @@ public class ContextTests
 
         // Act & Assert
         Assert.Throws<InvalidOperationException>(() => Context.Create(["--log", invalidLogPath]));
+    }
+
+    /// <summary>
+    ///     Test that --log creates the folder of the log file when it does not exist.
+    /// </summary>
+    [Fact]
+    public void Context_Create_LogFlag_MissingFolder_CreatesLogFile()
+    {
+        // Arrange: a log file path below a folder that does not exist
+        var rootDir = Path.Combine(Path.GetTempPath(), $"context_test_{Guid.NewGuid()}");
+        var logFile = Path.Combine(rootDir, "missing", "output.log");
+        try
+        {
+            // Act: open the log and write to it
+            using (var context = Context.Create(["--silent", "--log", logFile]))
+            {
+                context.WriteLine("Test message");
+            }
+
+            // Assert: the folder and the log file were created
+            Assert.Contains("Test message", File.ReadAllText(logFile));
+        }
+        finally
+        {
+            if (Directory.Exists(rootDir))
+            {
+                Directory.Delete(rootDir, true);
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Test that --log reports an InvalidOperationException when the folder of the log file cannot be created.
+    /// </summary>
+    [Fact]
+    public void Context_Create_LogFlag_FolderCannotBeCreated_ThrowsInvalidOperationException()
+    {
+        // Arrange: a file that stands where the folder of the log file must be
+        var blockingFile = Path.Combine(Path.GetTempPath(), $"context_test_{Guid.NewGuid()}.txt");
+        File.WriteAllText(blockingFile, "not a folder");
+        try
+        {
+            // Act & Assert: the usual log-open error is reported
+            var exception = Assert.Throws<InvalidOperationException>(() =>
+                Context.Create(["--log", Path.Combine(blockingFile, "output.log")]));
+            Assert.StartsWith("Failed to open log file", exception.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.Delete(blockingFile);
+        }
+    }
+
+    /// <summary>
+    ///     Test that --log with a malformed path reports the usual log-open error.
+    /// </summary>
+    [Fact]
+    public void Context_Create_LogFlag_MalformedPath_ThrowsInvalidOperationException()
+    {
+        // Arrange: a log path with a null character, which the path APIs reject with ArgumentException
+        var malformedPath = Path.Combine(Path.GetTempPath(), "bad\0folder", "output.log");
+
+        // Act & Assert: the failure is wrapped in the usual log-open error, which Program reports as Error:
+        var exception = Assert.Throws<InvalidOperationException>(() => Context.Create(["--log", malformedPath]));
+        Assert.StartsWith("Failed to open log file", exception.Message, StringComparison.Ordinal);
     }
 
     /// <summary>

@@ -59,12 +59,16 @@ for the library default.
   if `--log` was supplied.
 
 Delegates to the private `ArgumentParser` helper to parse flags, then opens the log file by
-calling `OpenLogFile` if `--log` was present. Throws `ArgumentException` for unknown or
-malformed arguments; throws `InvalidOperationException` if the log file cannot be opened.
+calling `OpenLogFile` if `--log` was present. `OpenLogFile` first calls `PathHelpers.CreateParentDirectory` so
+that a log file in a folder that does not exist yet can be written. Throws `ArgumentException` for unknown or
+malformed arguments; throws `InvalidOperationException` if the folder cannot be created or the log file cannot be
+opened, including for a malformed log path (`ArgumentException` or `NotSupportedException` from the path APIs).
 
 The parser reads the arguments left to right. A known option is handled by name. A value option takes the next
 argument as its value, which must not be missing, empty, white space, or start with a dash, so that a forgotten
-value does not swallow the next option; the number options are read with the invariant culture and checked
+value does not swallow the next option: `--log --silent` is an error rather than a log file named `--silent`,
+and this holds for every option of the tool, because every option name starts with a dash; the number options
+are read with the invariant culture and checked
 against their range, and a negative number is reported by the range check. A value option is recorded by
 canonical name (`--result` and `--results` share one) and a second occurrence is an error. Any other argument that
 starts with a dash is an unsupported option; every remaining argument is a file pattern, which must not be empty
@@ -105,8 +109,10 @@ or white space. A pattern that starts with a dash can be written with a leading 
 `Create` throws `ArgumentException` for any unrecognized option ("Unsupported argument '{arg}'"), for an option
 that needs a value and has none ("{option} requires {description}"), for an out-of-range number
 ("{option} requires an integer between {min} and {max} ..."), for a value option given twice
-("{option} was specified more than once ..."), and for an empty pattern. It throws `InvalidOperationException`
-("Failed to open log file '{path}': {detail}") when the `--log` file cannot be opened. Both
+("{option} was specified more than once ..."), and for an empty pattern. Each exception is created without a
+parameter name, so its message is exactly the text above with no `(Parameter '...')` suffix. It throws
+`InvalidOperationException` ("Failed to open log file '{path}': {detail}") when the folder of the `--log` file
+cannot be created or the file cannot be opened. Both
 exceptions propagate to `Program.Main`.
 
 `WriteLine` and `WriteError` do not throw; they write to whichever output channels are
@@ -116,8 +122,8 @@ available.
 
 #### Dependencies
 
-- **.NET BCL** — `Console`, `StreamWriter`, and `Path` are the only dependencies. No other
-  tool units are used.
+- **PathHelpers** — `CreateParentDirectory` creates the folder of the log file.
+- **.NET BCL** — `Console`, `StreamWriter`, and `Path`.
 
 #### Callers
 

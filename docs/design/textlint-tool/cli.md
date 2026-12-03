@@ -19,12 +19,14 @@ it exposes exactly as typed; what they mean is decided by the `Linting` subsyste
 - *Type*: In-process .NET static method.
 - *Role*: Provider.
 - *Contract*: Parses `string[] args` into flag properties and opens the log file if `--log` is
-  present. Returns a fully initialized `Context`. Accepts `--result` as a legacy alias for
+  present, creating the folder of the log file when it does not exist. Returns a fully initialized `Context`.
+  Accepts `--result` as a legacy alias for
   `--results`. Every argument that is not a known option is a file pattern and is kept as typed, in order.
 - *Constraints*: Throws `ArgumentException` for unknown or malformed arguments: an unknown option, an option
   that needs a value and has none, an empty or white-space value or pattern, a value that looks like another
   option, an out-of-range number, or a value option that is given twice (an option and its alias count as one);
-  throws `InvalidOperationException` when the log file cannot be opened.
+  throws `InvalidOperationException` when the folder of the log file cannot be created or the log file cannot be
+  opened.
 
 **Context.WriteLine**: Writes a message to stdout and to the log file.
 
@@ -93,7 +95,8 @@ passes it to all other units that produce output.
 `HelpCommand` writes its answers to the console itself. It is the one exception to `Context`
 owning all output, because the `help` command is answered before a `Context` exists.
 
-The subsystem has no dependencies on other tool subsystems. `Context` uses only .NET BCL types
+The subsystem depends on one other tool subsystem: `Context` calls `PathHelpers.CreateParentDirectory` (see
+*Utilities*) to create the folder of the log file. Otherwise `Context` uses only .NET BCL types
 (`Console`, `StreamWriter`); `HelpCommand` uses the HelpCards OTS library and reads the
 tool version from `Program.Version`.
 

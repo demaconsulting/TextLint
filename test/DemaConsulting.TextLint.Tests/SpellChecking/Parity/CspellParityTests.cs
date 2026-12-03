@@ -32,7 +32,7 @@ namespace DemaConsulting.TextLint.Tests.SpellChecking.Parity;
 ///     The goal of the product is to replace cspell without surprises, so the evidence is a set of
 ///     corpora (text files built from invented words, so the result does not depend on the dictionary of
 ///     either tool) that were checked by cspell with the settings file stored beside each corpus. The
-///     recorded output was produced by <c>record-cspell.ps1</c> and is checked in. Each test loads the
+///     recorded output (cspell 10.1.1, stated in the header of each recording) is checked in. Each test loads the
 ///     same settings file through the library's own loader, checks the corpus with the public API, and
 ///     compares the findings with the recorded ones. Every deliberate difference is listed with its reason
 ///     in <c>known-divergences.txt</c>, and the comparison must match that list exactly: a difference that

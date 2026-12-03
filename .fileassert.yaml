@@ -1,7 +1,7 @@
 ---
 # FileAssert document validation tests for TextLint.
 # Tests are tagged by document group to allow per-group execution during the build pipeline.
-# Tags: build-notes, code-quality, code-review, design, verification, user-guide, requirements,
+# Tags: sonarscanner, build-notes, code-quality, code-review, design, verification, user-guide, requirements,
 # packages, tool-package, library-project.
 #
 # NOTE: build-notes through user-guide tests provide OTS evidence for Pandoc and WeasyPrint
@@ -9,6 +9,17 @@
 # final outputs, but do not contribute to OTS requirements evidence.
 
 tests:
+
+  # --- SONARSCANNER ANALYSIS ---
+
+  - name: SonarScanner_AnalysisSubmitted
+    description: "SonarScanner submitted the analysis of the build to SonarCloud"
+    tags: [sonarscanner]
+    files:
+      - pattern: ".sonarqube/**/report-task.txt"
+        count: 1
+        text:
+          - contains: "ceTaskId="
 
   # --- BUILD NOTES ---
 
@@ -203,6 +214,30 @@ tests:
           - query: "//*[local-name()='svg']"
             count: 1
       - pattern: "docs/design/generated/DictionaryBuilderView.svg"
+        count: 1
+        min-size: 100
+        xml:
+          - query: "//*[local-name()='svg']"
+            count: 1
+      - pattern: "docs/design/generated/LintingView.svg"
+        count: 1
+        min-size: 100
+        xml:
+          - query: "//*[local-name()='svg']"
+            count: 1
+      - pattern: "docs/design/generated/TextScanningView.svg"
+        count: 1
+        min-size: 100
+        xml:
+          - query: "//*[local-name()='svg']"
+            count: 1
+      - pattern: "docs/design/generated/SpellCheckingView.svg"
+        count: 1
+        min-size: 100
+        xml:
+          - query: "//*[local-name()='svg']"
+            count: 1
+      - pattern: "docs/design/generated/ToolchainView.svg"
         count: 1
         min-size: 100
         xml:

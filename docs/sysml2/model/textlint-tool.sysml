@@ -30,8 +30,9 @@ package TextLintTool {
         part linting : LintingSubsystem;
         part selfTest : SelfTestSubsystem;
         part utilities : UtilitiesSubsystem;
-        // Runtime OTS dependency: ships as a package dependency of the tool.
+        // Runtime OTS dependencies: both ship as package dependencies of the tool.
         part helpCards : HelpCards;
+        part testResults : TestResults;
     }
 
     // The tool is a thin command-line front-end: every linting capability lives in the

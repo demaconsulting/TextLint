@@ -72,7 +72,7 @@ any order.
 | `-v`, `--version` | Print only the version. |
 | `-?`, `-h`, `--help` | Print the short usage text. |
 | `--silent` | Hide console output. The exit code still reports the result. |
-| `--log <file>` | Also write the output to a file. |
+| `--log <file>` | Also write the output to a file. A missing folder is created. |
 | `--validate` | Run the self-tests; see [[self-validation]]. |
 | `--results <file>` | Write the self-test results as `.trx` or `.xml`. `--result` also works. |
 | `--depth <n>` | First heading level of the self-test report, 1 to 6; default 1. |
@@ -91,8 +91,10 @@ then handles the first of `--help`, `--validate`, or the check.
 **Errors.** An unknown option, a missing or repeated value, or a number
 out of range prints `Error: ...` and exits 1 ([[#unknown-option]]).
 These errors are found before `--silent` and `--log` take effect, so they
-are always printed and never logged. Each option that takes a value may
-be given once. Write a file name that starts with `-` as `./-name`.
+are always printed and never logged. Errors found later, such as a results
+file that cannot be written, follow `--silent` and `--log`, and also exit 1.
+Each option that takes a value may be given once. Write a file name that
+starts with `-` as `./-name`.
 
 **Output.** Findings, notes, and the summary go to standard output, and
 errors of the tool go to standard error. The command that

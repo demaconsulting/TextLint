@@ -62,20 +62,10 @@ This document covers the verification design for the following software items:
 
 **OTS items:**
 
-- **BuildMark** — build-notes documentation tool
-- **FileAssert** — document assertion tool
-- **FileSystemGlobbing** — glob pattern matching library (runtime)
-- **HelpCards** — built-in help library (runtime, tool)
-- **Pandoc** — Markdown-to-HTML conversion tool
-- **ReqStream** — requirements traceability tool
-- **ReviewMark** — file review enforcement tool
-- **SarifMark** — SARIF report conversion tool
-- **SonarMark** — SonarCloud quality report tool
-- **SysML2Tools** — architecture model validation and diagram rendering tool
-- **VersionMark** — tool-version documentation tool
-- **WeasyPrint** — HTML-to-PDF conversion tool
-- **xUnit** — unit-testing framework
-- **YamlDotNet** — YAML parsing library (runtime)
+- **Runtime OTS items**: FileSystemGlobbing (glob pattern matching library), HelpCards (built-in help library of the
+  tool), TestResults (TRX and JUnit results writer of the tool), and YamlDotNet (YAML parsing library)
+- **OTS tools**: BuildMark, CanvasNet, FileAssert, LintMark, Pandoc, ReqStream, ReviewMark, SarifMark, SonarMark,
+  SonarScanner, SysML2Tools, VersionMark, WeasyPrint, xUnit, and YamlLint
 
 The following topics are out of scope:
 
@@ -122,7 +112,7 @@ In-house items have corresponding artifacts in parallel directory trees:
 - Source code: `src/{System}/.../{Item}.cs` (PascalCase for C#)
 - Tests: `test/{System}.Tests/.../{Item}Tests.cs` (PascalCase for C#)
 
-OTS items have parallel artifacts in:
+OTS items have parallel artifacts in the paths below; OTS tools use the same paths under `ots/tools/`:
 
 - Requirements: `docs/reqstream/ots/{ots-name}.yaml` (kebab-case)
 - Verification: `docs/verification/ots/{ots-name}.md` (kebab-case)

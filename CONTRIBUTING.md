@@ -52,6 +52,20 @@ We follow a standard GitHub workflow for contributions:
 - Git
 - A code editor (Visual Studio, VS Code, or Rider recommended)
 
+#### Optional Maintainer Tools
+
+The build, the tests, the linters, and CI need only the .NET SDK and the restored dotnet tools. A few data
+generators are run by hand, only when their output must be refreshed, and need extra tools that a normal build
+never uses:
+
+- `dictionaries/refresh.py` and `dictionaries/word_forms.py` regenerate the word lists under `dictionaries/`
+  (Python, git, and npm; see `dictionaries/README.md`).
+- `tools/javascript-oracles/*.mjs` regenerate `JavaScriptCaseData.cs` and the JavaScript test data of the
+  pattern translator (Node.js; see the header of each script).
+
+The cspell parity recordings under `test/DemaConsulting.TextLint.Tests/SpellChecking/Parity/expected/` were made
+with cspell 10.1.1 and are frozen as the oracle; the repository no longer carries cspell or its recorder.
+
 ### Getting Started
 
 1. Clone the repository:

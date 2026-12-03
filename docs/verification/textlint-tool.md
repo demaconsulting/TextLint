@@ -43,6 +43,8 @@ combinations. Temporary files and directories are created and cleaned up within 
 - Exit code non-zero is returned for all invalid argument combinations, for findings, for files that could not be
   checked, for an empty selection, and for every failure a user can cause.
 - Results files are created at the specified paths when `--results` is used with `--validate`.
+- Missing folders of `--log` and `--results` files are created; a folder that cannot be created is reported as an
+  `Error:` line with exit code 1, not as an unexpected error.
 - Silent mode (`--silent`) produces empty combined output for every command line that is understood. A command
   line that cannot be understood (an unknown option, a missing or repeated option value) is the one exception: it
   is found before the output settings exist, so its error is still written to standard error and the exit code is 1.
@@ -97,6 +99,25 @@ output that also appears in the combined console output. This scenario is tested
 (`--unknown`) is passed; the tool exits with a non-zero code and the combined output contains
 an error message identifying the unknown argument. This scenario is tested by
 `TextLintTool_UnknownArgument_Provided_ReturnsError`.
+
+**TextLintTool_OutputFiles_MissingFolder_CreatesFolders**: The `--validate` flag is combined with `--log` and
+`--results` paths below folders that do not exist; the tool exits with code 0, and the log file and the TRX file
+are written into the newly created folders. This scenario is tested by
+`TextLintTool_OutputFiles_MissingFolder_CreatesFolders`.
+
+**TextLintTool_LogFlag_FolderCannotBeCreated_ReportsError**: The `--log` path names a folder that is an existing
+file; the tool exits with code 1 and the combined output is a single `Error: Failed to open log file ...` line
+with no `Unexpected error`. This scenario is tested by `TextLintTool_LogFlag_FolderCannotBeCreated_ReportsError`.
+
+**TextLintTool_ResultsFlag_FolderCannotBeCreated_ReportsError**: The `--validate` flag is combined with a
+`--results` path whose folder is an existing file; the self-tests run, the combined output contains
+`Error: Failed to write results file:` and no `Unexpected error`, and the tool exits with code 1. This scenario
+is tested by `TextLintTool_ResultsFlag_FolderCannotBeCreated_ReportsError`.
+
+**TextLintTool_LogFlag_FollowedByOption_ReportsMissingValue**: The arguments `--log --silent` are passed in an
+empty working folder; the tool exits with code 1, the combined output is exactly
+`Error: --log requires a filename argument` (no parameter-name suffix), and no file is created. This scenario is
+tested by `TextLintTool_LogFlag_FollowedByOption_ReportsMissingValue`.
 
 **TextLintTool_ValidateWithDepth_DepthThree_OutputsCorrectHeadingLevel**: The `--validate`
 flag is combined with `--depth 3`; the combined output contains `###` (heading at depth 3) and

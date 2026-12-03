@@ -19,6 +19,7 @@ N/A - standard test environment.
 - Path traversal patterns (e.g., `../`) cause `ArgumentException` to be thrown.
 - Absolute paths supplied as the relative argument cause `ArgumentException` to be thrown.
 - Paths produced by `SafePathCombine` can be passed directly to `Directory.CreateDirectory`.
+- An output file can be written below a folder that did not exist once its folder has been created.
 
 ### Test Scenarios
 
@@ -45,3 +46,8 @@ succeeds. This scenario is tested by
 passed to `Directory.CreateDirectory`; the directory is created at the expected location within
 the base directory. This scenario is tested by
 `UtilitiesSubsystem_DirectoryCreationWorkflow_ValidPaths_CreatesDirectories`.
+
+**UtilitiesSubsystem_OutputFileWorkflow_MissingFolder_CreatesFolderForFile**: An output file path below a folder
+that does not exist is built with `SafePathCombine`, its folder is created with
+`PathHelpers.CreateParentDirectory`, and the file is written; the file can be read back from the new folder.
+This scenario is tested by `UtilitiesSubsystem_OutputFileWorkflow_MissingFolder_CreatesFolderForFile`.

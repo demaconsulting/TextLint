@@ -282,7 +282,7 @@ textlint --validate --results results.trx
 The `--result` option is an accepted alias for `--results`.
 
 The results file format is determined by the file extension: `.trx` for TRX (MSTest) format,
-or `.xml` for JUnit format.
+or `.xml` for JUnit format. The folder of the results file is created when it does not exist.
 
 ### Heading Depth
 
@@ -386,6 +386,9 @@ argument errors (see *Error Handling*):
 textlint --log output.log "**/*.md"
 ```
 
+The folder of the log file is created when it does not exist, for example with
+`--log artifacts/logs/textlint.log`.
+
 ## Error Handling
 
 Unrecognized, missing, empty, or repeated arguments cause the tool to print an error message to standard error and
@@ -408,7 +411,9 @@ A settings file that cannot be used is reported with its file, line, and column,
 
 This behavior enables automated scripts and CI/CD pipelines to detect and surface
 misconfiguration failures automatically. Argument errors are found before `--silent` and `--log`
-take effect, so they are always printed and never logged.
+take effect, so they are always printed and never logged. Errors found later, such as a settings file that
+cannot be used or a results file that cannot be written, follow `--silent` and `--log`: they are hidden from
+the console by `--silent`, written to the log file by `--log`, and still give exit code 1.
 
 # Configuration File
 

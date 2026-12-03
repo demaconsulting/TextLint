@@ -46,8 +46,8 @@ configuration checks are design-constraint guards that are not linked to a requi
   cspell, not against a description of it. The folder `test/DemaConsulting.TextLint.Tests/SpellChecking/Parity`
   holds corpora (text files built from invented words, so that the result does not depend on the dictionary of
   either tool), a settings file beside each corpus that both tools read, the output that cspell produced for each
-  corpus (recorded by the script `record-cspell.ps1`, which is run by hand and not by the build, and which records
-  the version of cspell it used), and a list of the differences that are deliberate, each with its reason.
+  corpus (recorded once by hand, outside the build, with the version of cspell stated in the header of each
+  recording), and a list of the differences that are deliberate, each with its reason.
   `CspellParityTests.cs` loads each settings file with `SettingsLoader`, checks the corpus with `TextChecker`, and
   requires the findings to equal the recorded ones except for exactly the listed differences. Because the list must
   match exactly, a difference that is fixed or newly introduced fails the test, so the documented differences from
@@ -61,8 +61,9 @@ configuration checks are design-constraint guards that are not linked to a requi
   endings, `custom-patterns` and `markdown-links`, also have a recording made with every line ending turned into a
   carriage return and a line feed. The `markdown-links` corpus has the neutral extension of the others, so cspell is
   told the Markdown language when it is recorded, and TextLint checks it under a source name with a Markdown extension.
-  These outputs were recorded with the real cspell 10.1.1 by `record-cspell.ps1`, which states the version in the
-  header of every recording.
+  These outputs were recorded with the real cspell 10.1.1, and the version is stated in the header of every recording.
+  The repository no longer carries cspell or its recorder, so the recordings are fixed evidence: a changed corpus needs
+  a new recording made with cspell outside this repository.
   The corpus of the ignoreRegExp directive is `ignore-regexp`, with a settings file that defines the pattern one of the
   directives names, and with a recording for line feeds and one for carriage return and line feed endings
   (`ignore-regexp.cspell` and `ignore-regexp.crlf.cspell`). It holds directives written with every prefix; literals with

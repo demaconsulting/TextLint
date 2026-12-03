@@ -2,8 +2,9 @@
 
 #### Verification Approach
 
-`Context` is verified with unit tests defined in `ContextTests.cs`. Because `Context` depends
-only on .NET BCL types (`Console`, `StreamWriter`), no mocking or test doubles are required.
+`Context` is verified with unit tests defined in `ContextTests.cs`. `Context` depends on .NET BCL types
+(`Console`, `StreamWriter`) and on `PathHelpers` for creating the log folder; these are used as they are, so no
+mocking or test doubles are required.
 Tests call `Context.Create` with controlled argument arrays, inspect the resulting properties
 and exit codes, and verify output written to captured streams.
 
@@ -16,7 +17,10 @@ N/A - standard test environment.
 - All unit tests pass with zero failures.
 - All flag properties are correctly set for each recognized argument.
 - `ArgumentException` is thrown for all unknown or malformed arguments, including missing, empty, repeated, and
-  out-of-range option values.
+  out-of-range option values and an option of the tool given in place of a value, and its message has no
+  parameter-name suffix.
+- `--log` creates a missing folder of the log file, and a folder that cannot be created is reported as an
+  `InvalidOperationException`.
 - `ExitCode` is 1 after `WriteError` or `MarkFailed` is called and 0 otherwise; `MarkFailed` writes nothing.
 - Positional patterns are kept exactly as typed, in order, as an immutable list.
 - Silent mode suppresses console output but does not affect the log file.
@@ -66,6 +70,11 @@ created and contains the test message. This scenario is tested by
 **Context_Create_UnknownArgument_ThrowsArgumentException**: `Context.Create` is called with
 `["--unknown"]`; an `ArgumentException` containing "Unsupported argument" is thrown. This
 scenario is tested by `Context_Create_UnknownArgument_ThrowsArgumentException`.
+
+**Context_Create_InvalidArgument_MessageHasNoParameterName**: `Context.Create` is called with each of an unknown
+option, an empty pattern, `--log` without a value, and `--depth` without a value; the `ArgumentException` message
+is exactly the intended text (for example `Unsupported argument '--unknown'`), with no `(Parameter '...')`
+suffix. This scenario is tested by `Context_Create_InvalidArgument_MessageHasNoParameterName`.
 
 **Context_Create_LogFlag_WithoutValue_ThrowsArgumentException**: `Context.Create` is called
 with `["--log"]` (value missing); an `ArgumentException` is thrown. This scenario is tested by
@@ -138,6 +147,20 @@ scenario is tested by `Context_WriteError_WithLogFile_WritesToLogFile`.
 `InvalidOperationException` is thrown because the log file cannot be opened. This
 scenario is tested by `Context_Create_LogFlag_InvalidPath_ThrowsInvalidOperationException`.
 
+**Context_Create_LogFlag_MissingFolder_CreatesLogFile**: `Context.Create` is called with a `--log` path below a
+folder that does not exist, and `WriteLine` is called; the folder is created and the log file contains the
+message. This scenario is tested by `Context_Create_LogFlag_MissingFolder_CreatesLogFile`.
+
+**Context_Create_LogFlag_FolderCannotBeCreated_ThrowsInvalidOperationException**: `Context.Create` is called with
+a `--log` path whose folder name is taken by an existing file; an `InvalidOperationException` whose message
+starts with `Failed to open log file` is thrown. This scenario is tested by
+`Context_Create_LogFlag_FolderCannotBeCreated_ThrowsInvalidOperationException`.
+
+**Context_Create_LogFlag_MalformedPath_ThrowsInvalidOperationException**: `Context.Create` is called with a `--log`
+path that contains a null character; an `InvalidOperationException` whose message starts with
+`Failed to open log file` is thrown. This scenario is tested by
+`Context_Create_LogFlag_MalformedPath_ThrowsInvalidOperationException`.
+
 **Context_Create_NoCheckOptions_ReturnsCheckDefaults**: `Context.Create` is called with no arguments; `Globs` is
 empty, `ConfigFile`, `Root`, `Language`, and `MaxParallelism` are null, and `AllowEmpty` is false. This scenario
 is tested by `Context_Create_NoCheckOptions_ReturnsCheckDefaults`.
@@ -180,6 +203,12 @@ is tested by `Context_Create_ValueOptionWithoutValue_ThrowsArgumentException`.
 **Context_Create_ValueOptionWithBlankOrOptionValue_ThrowsArgumentException**: An empty value, a white-space value,
 and a value that is the next option each throw an `ArgumentException` that names the option. This scenario is
 tested by `Context_Create_ValueOptionWithBlankOrOptionValue_ThrowsArgumentException`.
+
+**Context_Create_ValueOptionFollowedByToolOption_ThrowsArgumentException**: Each option that takes a value
+(`--log`, `--results`, `--result`, `--depth`, `--config`, `--root`, `--language`, and `--max-parallelism`) is
+followed by `--silent`; each throws an `ArgumentException` whose message starts with `{option} requires`, so the
+option is never taken as the value. This scenario is tested by
+`Context_Create_ValueOptionFollowedByToolOption_ThrowsArgumentException`.
 
 **Context_Create_DuplicateValueOption_ThrowsArgumentException**: Each of `--config`, `--root`, `--language`,
 `--max-parallelism`, `--log`, and `--depth` given twice throws an `ArgumentException` that names the option. This

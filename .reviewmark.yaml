@@ -880,21 +880,7 @@ reviews:
     paths:
       - "test/DemaConsulting.TextLint.DictionaryBuilder.Tests/TestSupport/*.cs"
 
-  # OTS Items
-  - id: OTS-BuildMark
-    title: Review that BuildMark Provides Required Functionality
-    paths:
-      - "docs/reqstream/ots/buildmark.yaml"
-      - "docs/design/ots/buildmark.md"
-      - "docs/verification/ots/buildmark.md"
-
-  - id: OTS-FileAssert
-    title: Review that FileAssert Provides Required Functionality
-    paths:
-      - "docs/reqstream/ots/fileassert.yaml"
-      - "docs/design/ots/fileassert.md"
-      - "docs/verification/ots/fileassert.md"
-
+  # OTS Items - runtime (ship with the library or the tool)
   - id: OTS-FileSystemGlobbing
     title: Review that FileSystemGlobbing Provides Required Functionality
     paths:
@@ -909,68 +895,12 @@ reviews:
       - "docs/design/ots/help-cards.md"
       - "docs/verification/ots/help-cards.md"
 
-  - id: OTS-Pandoc
-    title: Review that Pandoc Provides Required Functionality
+  - id: OTS-TestResults
+    title: Review that TestResults Provides Required Functionality
     paths:
-      - "docs/reqstream/ots/pandoc.yaml"
-      - "docs/design/ots/pandoc.md"
-      - "docs/verification/ots/pandoc.md"
-
-  - id: OTS-ReqStream
-    title: Review that ReqStream Provides Required Functionality
-    paths:
-      - "docs/reqstream/ots/reqstream.yaml"
-      - "docs/design/ots/reqstream.md"
-      - "docs/verification/ots/reqstream.md"
-
-  - id: OTS-ReviewMark
-    title: Review that ReviewMark Provides Required Functionality
-    paths:
-      - "docs/reqstream/ots/reviewmark.yaml"
-      - "docs/design/ots/reviewmark.md"
-      - "docs/verification/ots/reviewmark.md"
-
-  - id: OTS-SarifMark
-    title: Review that SarifMark Provides Required Functionality
-    paths:
-      - "docs/reqstream/ots/sarifmark.yaml"
-      - "docs/design/ots/sarifmark.md"
-      - "docs/verification/ots/sarifmark.md"
-
-  - id: OTS-SonarMark
-    title: Review that SonarMark Provides Required Functionality
-    paths:
-      - "docs/reqstream/ots/sonarmark.yaml"
-      - "docs/design/ots/sonarmark.md"
-      - "docs/verification/ots/sonarmark.md"
-
-  - id: OTS-SysML2Tools
-    title: Review that SysML2Tools Provides Required Functionality
-    paths:
-      - "docs/reqstream/ots/sysml2tools.yaml"
-      - "docs/design/ots/sysml2tools.md"
-      - "docs/verification/ots/sysml2tools.md"
-
-  - id: OTS-VersionMark
-    title: Review that VersionMark Provides Required Functionality
-    paths:
-      - "docs/reqstream/ots/versionmark.yaml"
-      - "docs/design/ots/versionmark.md"
-      - "docs/verification/ots/versionmark.md"
-
-  - id: OTS-WeasyPrint
-    title: Review that WeasyPrint Provides Required Functionality
-    paths:
-      - "docs/reqstream/ots/weasyprint.yaml"
-      - "docs/design/ots/weasyprint.md"
-      - "docs/verification/ots/weasyprint.md"
-
-  - id: OTS-xUnit
-    title: Review that xUnit Provides Required Functionality
-    paths:
-      - "docs/reqstream/ots/xunit.yaml"
-      - "docs/design/ots/xunit.md"
-      - "docs/verification/ots/xunit.md"
+      - "docs/reqstream/ots/test-results.yaml"
+      - "docs/design/ots/test-results.md"
+      - "docs/verification/ots/test-results.md"
 
   - id: OTS-YamlDotNet
     title: Review that YamlDotNet Provides Required Functionality
@@ -978,3 +908,109 @@ reviews:
       - "docs/reqstream/ots/yamldotnet.yaml"
       - "docs/design/ots/yamldotnet.md"
       - "docs/verification/ots/yamldotnet.md"
+
+  # OTS Items - tools (build, test, and document the repository; never ship)
+  - id: OTS-BuildMark
+    title: Review that BuildMark Provides Required Functionality
+    paths:
+      - "docs/reqstream/ots/tools/buildmark.yaml"
+      - "docs/design/ots/tools/buildmark.md"
+      - "docs/verification/ots/tools/buildmark.md"
+
+  - id: OTS-CanvasNet
+    title: Review that CanvasNet Provides Required Functionality
+    paths:
+      - "docs/reqstream/ots/tools/canvasnet.yaml"
+      - "docs/design/ots/tools/canvasnet.md"
+      - "docs/verification/ots/tools/canvasnet.md"
+
+  - id: OTS-FileAssert
+    title: Review that FileAssert Provides Required Functionality
+    paths:
+      - "docs/reqstream/ots/tools/fileassert.yaml"
+      - "docs/design/ots/tools/fileassert.md"
+      - "docs/verification/ots/tools/fileassert.md"
+
+  - id: OTS-LintMark
+    title: Review that LintMark Provides Required Functionality
+    paths:
+      - "docs/reqstream/ots/tools/lintmark.yaml"
+      - "docs/design/ots/tools/lintmark.md"
+      - "docs/verification/ots/tools/lintmark.md"
+
+  - id: OTS-Pandoc
+    title: Review that Pandoc Provides Required Functionality
+    paths:
+      - "docs/reqstream/ots/tools/pandoc.yaml"
+      - "docs/design/ots/tools/pandoc.md"
+      - "docs/verification/ots/tools/pandoc.md"
+
+  - id: OTS-ReqStream
+    title: Review that ReqStream Provides Required Functionality
+    paths:
+      - "docs/reqstream/ots/tools/reqstream.yaml"
+      - "docs/design/ots/tools/reqstream.md"
+      - "docs/verification/ots/tools/reqstream.md"
+
+  - id: OTS-ReviewMark
+    title: Review that ReviewMark Provides Required Functionality
+    paths:
+      - "docs/reqstream/ots/tools/reviewmark.yaml"
+      - "docs/design/ots/tools/reviewmark.md"
+      - "docs/verification/ots/tools/reviewmark.md"
+
+  - id: OTS-SarifMark
+    title: Review that SarifMark Provides Required Functionality
+    paths:
+      - "docs/reqstream/ots/tools/sarifmark.yaml"
+      - "docs/design/ots/tools/sarifmark.md"
+      - "docs/verification/ots/tools/sarifmark.md"
+
+  - id: OTS-SonarMark
+    title: Review that SonarMark Provides Required Functionality
+    paths:
+      - "docs/reqstream/ots/tools/sonarmark.yaml"
+      - "docs/design/ots/tools/sonarmark.md"
+      - "docs/verification/ots/tools/sonarmark.md"
+
+  - id: OTS-SonarScanner
+    title: Review that SonarScanner Provides Required Functionality
+    paths:
+      - "docs/reqstream/ots/tools/sonarscanner.yaml"
+      - "docs/design/ots/tools/sonarscanner.md"
+      - "docs/verification/ots/tools/sonarscanner.md"
+
+  - id: OTS-SysML2Tools
+    title: Review that SysML2Tools Provides Required Functionality
+    paths:
+      - "docs/reqstream/ots/tools/sysml2tools.yaml"
+      - "docs/design/ots/tools/sysml2tools.md"
+      - "docs/verification/ots/tools/sysml2tools.md"
+
+  - id: OTS-VersionMark
+    title: Review that VersionMark Provides Required Functionality
+    paths:
+      - "docs/reqstream/ots/tools/versionmark.yaml"
+      - "docs/design/ots/tools/versionmark.md"
+      - "docs/verification/ots/tools/versionmark.md"
+
+  - id: OTS-WeasyPrint
+    title: Review that WeasyPrint Provides Required Functionality
+    paths:
+      - "docs/reqstream/ots/tools/weasyprint.yaml"
+      - "docs/design/ots/tools/weasyprint.md"
+      - "docs/verification/ots/tools/weasyprint.md"
+
+  - id: OTS-xUnit
+    title: Review that xUnit Provides Required Functionality
+    paths:
+      - "docs/reqstream/ots/tools/xunit.yaml"
+      - "docs/design/ots/tools/xunit.md"
+      - "docs/verification/ots/tools/xunit.md"
+
+  - id: OTS-YamlLint
+    title: Review that YamlLint Provides Required Functionality
+    paths:
+      - "docs/reqstream/ots/tools/yamllint.yaml"
+      - "docs/design/ots/tools/yamllint.md"
+      - "docs/verification/ots/tools/yamllint.md"

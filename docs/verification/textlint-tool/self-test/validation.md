@@ -17,6 +17,7 @@ N/A - standard test environment.
 - All unit tests pass with zero failures.
 - `Validation.Run` throws `ArgumentNullException` for a null context argument.
 - The validation summary output contains "Total Tests:", "Passed:", and "Failed:".
+- The header, the separator, and every row of the validation information table have the same width.
 - `context.ExitCode` is 0 when all sub-tests pass.
 - Every self-validation scenario is reported by name, and the spell-checking scenarios run in private temporary
   directories without changing the current directory.
@@ -25,6 +26,8 @@ N/A - standard test environment.
   finding fails its self-validation.
 - TRX and JUnit XML result files are created with the correct XML root elements.
 - An unsupported result file extension produces no file and an error message on the context.
+- A results file in a missing folder is written after the folder is created; a folder that cannot be created is
+  reported as `Error: Failed to write results file:` with exit code 1.
 
 #### Test Scenarios
 
@@ -38,6 +41,11 @@ context (output captured separately); the summary contains "Total Tests:", "Pass
 "Failed:", confirming the summary is always produced. This scenario is tested by
 `Validation_Run_WithSilentContext_PrintsSummary`.
 
+**Validation_Run_InformationTable_AllRowsHaveSameWidth**: `Validation.Run` is called with a silent context and a
+log file; the information table in the log has seven lines (header, separator, and five values, including the
+time stamp), and every line has the same width. This scenario is tested by
+`Validation_Run_InformationTable_AllRowsHaveSameWidth`.
+
 **Validation_Run_WithSilentContext_ExitCodeIsZero**: `Validation.Run` is called with a silent
 context; `context.ExitCode` is 0 after the run, confirming all sub-tests pass in the standard
 environment. This scenario is tested by `Validation_Run_WithSilentContext_ExitCodeIsZero`.
@@ -46,6 +54,21 @@ environment. This scenario is tested by `Validation_Run_WithSilentContext_ExitCo
 whose `ResultsFile` points to a temporary `.trx` path; a file is created at the specified path
 and it contains a `<TestRun` XML element. This scenario is tested by
 `Validation_Run_WithTrxResultsFile_WritesTrxFile`.
+
+**Validation_Run_WithResultsFileInMissingFolder_WritesFile**: `Validation.Run` is called with a context whose
+`ResultsFile` is a `.trx` path below a folder that does not exist; the folder is created, the file contains a
+`<TestRun` XML element, and `context.ExitCode` is 0. This scenario is tested by
+`Validation_Run_WithResultsFileInMissingFolder_WritesFile`.
+
+**Validation_Run_WithResultsFolderBlockedByFile_ReportsError**: `Validation.Run` is called with a silent context,
+a log file, and a `.trx` results path whose folder name is taken by an existing file; `context.ExitCode` is 1
+and the log contains `Error: Failed to write results file:`. This scenario is tested by
+`Validation_Run_WithResultsFolderBlockedByFile_ReportsError`.
+
+**Validation_Run_WithMalformedResultsPath_ReportsError**: `Validation.Run` is called with a silent context, a log
+file, and a `.trx` results path that contains a null character; `context.ExitCode` is 1 and the log contains
+`Error: Failed to write results file:`. This scenario is tested by
+`Validation_Run_WithMalformedResultsPath_ReportsError`.
 
 **Validation_Run_WithXmlResultsFile_WritesXmlFile**: `Validation.Run` is called with a context
 whose `ResultsFile` points to a temporary `.xml` path; a file is created at the specified path

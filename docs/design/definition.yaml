@@ -16,6 +16,7 @@ resource-path:
   - docs/design/dictionary-builder
   - docs/images
   - docs/design/ots
+  - docs/design/ots/tools
   - docs/template
 
 input-files:
@@ -67,20 +68,25 @@ input-files:
   - docs/design/dictionary-builder/dictionary-writer.md
   - docs/design/dictionary-builder/dictionary-format.md
   - docs/design/ots.md
-  - docs/design/ots/buildmark.md
-  - docs/design/ots/fileassert.md
   - docs/design/ots/filesystemglobbing.md
   - docs/design/ots/help-cards.md
-  - docs/design/ots/pandoc.md
-  - docs/design/ots/reqstream.md
-  - docs/design/ots/reviewmark.md
-  - docs/design/ots/sarifmark.md
-  - docs/design/ots/sonarmark.md
-  - docs/design/ots/sysml2tools.md
-  - docs/design/ots/versionmark.md
-  - docs/design/ots/weasyprint.md
-  - docs/design/ots/xunit.md
+  - docs/design/ots/test-results.md
   - docs/design/ots/yamldotnet.md
+  - docs/design/ots/tools/buildmark.md
+  - docs/design/ots/tools/canvasnet.md
+  - docs/design/ots/tools/fileassert.md
+  - docs/design/ots/tools/lintmark.md
+  - docs/design/ots/tools/pandoc.md
+  - docs/design/ots/tools/reqstream.md
+  - docs/design/ots/tools/reviewmark.md
+  - docs/design/ots/tools/sarifmark.md
+  - docs/design/ots/tools/sonarmark.md
+  - docs/design/ots/tools/sonarscanner.md
+  - docs/design/ots/tools/sysml2tools.md
+  - docs/design/ots/tools/versionmark.md
+  - docs/design/ots/tools/weasyprint.md
+  - docs/design/ots/tools/xunit.md
+  - docs/design/ots/tools/yamllint.md
 template: template.html
 embed-resources: true
 table-of-contents: true
