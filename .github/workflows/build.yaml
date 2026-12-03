@@ -687,7 +687,7 @@ jobs:
           --branch ${{ github.ref_name }}
           --token "$SONAR_TOKEN"
           --report docs/code_quality/generated/sonar-quality.md
-          --report-depth 1
+          --depth 1
 
       - name: Display SonarCloud Quality Report
         shell: bash
