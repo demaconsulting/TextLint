@@ -31,7 +31,8 @@ submission, not during normal development.
 
 # Fix Guidance by Failure Type
 
-- **TextLint spelling errors** (`dotnet textlint`, configured by `.textlint.yaml`):
+- **TextLint spelling errors** (`pwsh ./lint.ps1 -Check textlint`, which builds and runs this repository's own
+  TextLint; configured by `.textlint.yaml`):
   decide the cause first, then apply the matching fix. The `overrides` and
   `enabled` settings used below need TextLint 0.1.0-beta.4 or later.
 

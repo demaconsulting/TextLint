@@ -16,8 +16,13 @@
 #                                             unless project or build configuration files changed
 #   pwsh ./lint.ps1 -Check lintmark,textlint  Only the named checks, in full; with -Changed, only the named
 #                                             checks whose inputs changed
+#   pwsh ./lint.ps1 -All -Skip textlint       Any scope without the named checks (CI's quality-checks job
+#                                             skips textlint until the tool has passed its tests)
 #   Add -DryRun to any scope to print which checks would run without running them.
 #   With no arguments the usage text is printed and the script exits 1 (a scope must be chosen).
+#
+#   The textlint check builds and runs this repository's own TextLint tool
+#   (src/DemaConsulting.TextLint.Tool), never an earlier release of it.
 #
 # EXTENSION POINTS:
 #   Search for "[PROJECT-SPECIFIC]" comments to find the designated locations
@@ -46,6 +51,9 @@ param(
 
     # Run only the named checks (see the usage text for the valid names).
     [string[]]$Check,
+
+    # Leave out the named checks (combines with any scope).
+    [string[]]$Skip,
 
     # Print which checks would run and exit without running them.
     [switch]$DryRun,
@@ -85,11 +93,12 @@ function Show-Usage {
             '-Changed'       = 'Only the checks whose inputs changed (since the base, plus uncommitted); they run repository-wide.'
             '-Base <ref>'    = 'Base reference for -Changed (default origin/main, else main).'
             '-Check <names>' = 'Only the named checks, in full; with -Changed, only the named checks whose inputs changed.'
+            '-Skip <names>'  = 'Leave out the named checks; combines with any scope (CI: -All -Skip textlint).'
             '-DryRun'        = 'Print which checks would run or be skipped, then exit 0 without running anything.'
             '-Help'          = 'Print this text and exit 0.'
         }) `
         -ChecksLabel 'Checks' -Checks @($checks.Keys) `
-        -Examples @('-Changed', '-Check lintmark,textlint', '-Check format -Changed -DryRun', '-All')
+        -Examples @('-Changed', '-Check lintmark,textlint', '-Check format -Changed -DryRun', '-All -Skip textlint', '-All')
 }
 
 if ($Help) { Show-Usage; exit 0 }
@@ -110,6 +119,14 @@ $wanted = @($checks.Keys)
 if ($Check) {
     $wanted = Resolve-NameList -Names $Check -Valid @($checks.Keys) -Label 'check'
     if ($null -eq $wanted) { exit 1 }
+}
+
+# [PROJECT-SPECIFIC] -Skip leaves the named checks out of any scope
+$skipped = @()
+if ($Skip) {
+    $skipped = Resolve-NameList -Names $Skip -Valid @($checks.Keys) -Label 'check'
+    if ($null -eq $skipped) { exit 1 }
+    $wanted = @($wanted | Where-Object { $_ -notin $skipped })
 }
 
 # ==============================================================================
@@ -135,8 +152,9 @@ if ($Changed) {
         # YamlLint: YAML files (including .yamllint.yaml)
         $inputsChanged.yamllint = $toolManifest -or (Test-AnyMatch $files '\.ya?ml$')
 
-        # TextLint: the file types in the 'files' setting of .textlint.yaml (and that YAML file itself)
-        $inputsChanged.textlint = $toolManifest -or (Test-AnyMatch $files '\.(md|yaml|yml|json|cs|cpp|hpp|h|txt)$')
+        # TextLint: the file types in the 'files' setting of .textlint.yaml (and that YAML file itself), and the
+        # sources of this repository's own TextLint tool and library (the check runs the tool built from them)
+        $inputsChanged.textlint = Test-AnyMatch $files '\.(md|yaml|yml|json|cs|cpp|hpp|h|txt)$|^src/DemaConsulting\.TextLint(\.Tool)?/|^dictionaries/'
 
         # LintMark: Markdown files, .lintmark.yaml, and .editorconfig (LintMark reads both)
         $inputsChanged.lintmark = $toolManifest -or (Test-AnyMatch $files '\.md$|(^|/)\.lintmark\.yaml$|(^|/)\.editorconfig$')
@@ -174,7 +192,8 @@ $run = @{}
 $skipReason = @{}
 foreach ($name in $checks.Keys) {
     $run[$name] = ($name -in $wanted) -and $inputsChanged[$name]
-    if ($name -notin $wanted) { $skipReason[$name] = 'not selected by -Check' }
+    if ($name -in $skipped) { $skipReason[$name] = 'skipped by -Skip' }
+    elseif ($name -notin $wanted) { $skipReason[$name] = 'not selected by -Check' }
     else { $skipReason[$name] = $checks[$name].Skip }
 }
 if (-not $run.format) { $formatInclude = @() }
@@ -201,9 +220,10 @@ if ($DryRun) {
 $lintError = $false
 
 # --- DOTNET TOOLS RESTORE ---
-# Restores the local dotnet tools; required by YamlLint, TextLint, LintMark, and the compliance tools.
+# Restores the local dotnet tools; required by YamlLint, LintMark, and the compliance tools (TextLint is built from
+# this repository).
 $skipDotnetTools = $true
-if ($run.yamllint -or $run.textlint -or $run.lintmark -or $run.reqstream -or $run.versionmark -or $run.reviewmark -or $run.sysml2tools) {
+if ($run.yamllint -or $run.lintmark -or $run.reqstream -or $run.versionmark -or $run.reviewmark -or $run.sysml2tools) {
     $skipDotnetTools = $false
     dotnet tool restore > $null
     if ($LASTEXITCODE -ne 0) { $lintError = $true; $skipDotnetTools = $true }
@@ -222,11 +242,18 @@ if ($run.yamllint) {
 }
 
 # --- SPELLING SECTION ---
-# Runs TextLint using the files configured in .textlint.yaml.
+# Builds this repository's own TextLint tool from source (self-hosting) and spell-checks the files configured in
+# .textlint.yaml with it. The tool is built once (Release, net10.0) and run from its build output.
 if ($run.textlint) {
     Write-Host "Linting: spelling..."
-    if (-not $skipDotnetTools) {
-        dotnet textlint
+    $textLintProject = 'src/DemaConsulting.TextLint.Tool'
+    $buildOutput = dotnet build $textLintProject -c Release -f net10.0 --nologo -v quiet 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        $buildOutput | ForEach-Object { Write-Host $_ }
+        Write-Host "Error: the TextLint tool could not be built."
+        $lintError = $true
+    } else {
+        dotnet run --project $textLintProject -c Release -f net10.0 --no-build -- --root .
         if ($LASTEXITCODE -ne 0) { $lintError = $true }
     }
 } else {

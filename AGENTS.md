@@ -82,7 +82,9 @@ yet cover something.
 - **`.config/dotnet-tools.json`** - Local tool manifest for Continuous Compliance tools
 - **`.editorconfig`** - Code formatting rules
 - **`.clang-format`** - C/C++ formatting (if applicable)
-- **`.textlint.yaml`** - Spell-check configuration and technical term dictionary (TextLint)
+- **`.textlint.yaml`** - Spell-check configuration and technical term dictionary, checked by the TextLint built from
+  this repository (`pwsh ./lint.ps1 -Check textlint`; for its help run
+  `dotnet run --project src/DemaConsulting.TextLint.Tool -- help`)
 - **`.lintmark.yaml`** - Markdown formatting rules (LintMark)
 - **`.yamllint.yaml`** - YAML lint rules (`dotnet yamllint`; see `dotnet yamllint help`)
 - **`.reviewmark.yaml`** - File review definitions and tracking
@@ -165,8 +167,9 @@ Full lint compliance is a **pre-PR step**: invoke the lint-fix agent once before
 
 ## CI Quality Tools
 
-CI runs `lint.ps1 -All` which checks: lintmark, textlint, yamllint, dotnet format,
-reqstream, versionmark, reviewmark, and sysml2tools.
+CI runs `lint.ps1 -All -Skip textlint` which checks: lintmark, yamllint, dotnet format, reqstream, versionmark,
+reviewmark, and sysml2tools. The textlint check runs later, in the build-docs job, with the package the run built,
+after its unit tests and self-validation pass (`lint.ps1 -All` runs every check locally, textlint included).
 
 # Efficient Validation (ALL Agents)
 
