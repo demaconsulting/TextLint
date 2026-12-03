@@ -67,4 +67,9 @@ package TextLintDesignViews {
     view DictionaryBuilderView {
         expose DictionaryBuilderSystem;
     }
+
+    view ToolchainView : InterconnectionView {
+        expose OtsTools::Toolchain;
+        filter not (@SysML::Documentation);
+    }
 }

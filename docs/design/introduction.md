@@ -56,20 +56,10 @@ Local items:
 
 OTS items:
 
-- **BuildMark**: integration and usage design.
-- **FileAssert**: integration and usage design.
-- **FileSystemGlobbing** (Microsoft.Extensions.FileSystemGlobbing): integration and usage design.
-- **HelpCards** (DemaConsulting.HelpCards): integration and usage design.
-- **Pandoc**: integration and usage design.
-- **ReqStream**: integration and usage design.
-- **ReviewMark**: integration and usage design.
-- **SarifMark**: integration and usage design.
-- **SonarMark**: integration and usage design.
-- **SysML2Tools**: integration and usage design.
-- **VersionMark**: integration and usage design.
-- **WeasyPrint**: integration and usage design.
-- **xUnit**: integration and usage design.
-- **YamlDotNet**: integration and usage design.
+- **Runtime OTS items**: FileSystemGlobbing (Microsoft.Extensions.FileSystemGlobbing), HelpCards
+  (DemaConsulting.HelpCards), and YamlDotNet: integration and usage design.
+- **OTS tools**: BuildMark, CanvasNet, FileAssert, LintMark, Pandoc, ReqStream, ReviewMark, SarifMark, SonarMark,
+  SonarScanner, SysML2Tools, VersionMark, WeasyPrint, xUnit, and YamlLint: integration and usage design.
 
 The following topics are out of scope:
 
@@ -83,9 +73,9 @@ part of the build pipeline. AI agents should query the SysML2 model directly (se
 than parsing this diagram or the prose elsewhere in this document. The model captures the shipped systems' runtime
 composition: the local items of the library and the tool, the runtime OTS items the library depends on (YamlDotNet and
 Microsoft.Extensions.FileSystemGlobbing), the runtime OTS item the tool depends on (HelpCards), and also the build-time
-DictionaryBuilder system, which is not shipped but produces data that ships. The remaining OTS items listed in Scope
-above are build-time and pipeline tooling, documented separately (see `docs/design/ots.md`) rather than modeled as
-SysML2 parts.
+DictionaryBuilder system, which is not shipped but produces data that ships. The OTS tools listed in Scope above build,
+test, and document the repository but never ship; they are parts of the `Toolchain` in `docs/sysml2/model/tools.sysml`,
+shown in *OTS Software Integration Design*.
 
 ![Software Structure](SoftwareStructureView.svg)
 
@@ -170,7 +160,8 @@ Local software items have corresponding artifacts in parallel directory trees:
 - Source code: `src/{System}/.../{Item}.cs` (PascalCase for C#)
 - Tests: `test/{System}.Tests/.../{Item}Tests.cs` (PascalCase for C#)
 
-OTS items have integration/usage design documentation parallel to system folders:
+OTS items have integration/usage design documentation parallel to system folders; runtime OTS items use the paths
+below, and OTS tools use the same paths under `ots/tools/`:
 
 - Requirements: `docs/reqstream/ots/{ots-name}.yaml`
 - Design: `docs/design/ots/{ots-name}.md`

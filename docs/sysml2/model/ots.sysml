@@ -2,7 +2,7 @@ package OtsDependencies {
     private import SoftwareItemMetadata::*;
 
     // Runtime OTS (off-the-shelf) dependencies of the TextLint library and the textlint tool. They ship as
-    // package dependencies, so they are modeled here; build-time and pipeline tooling is not modeled.
+    // package dependencies, so they are modeled here; the build, test, and documentation tools are in tools.sysml.
 
     part def YamlDotNet {
         doc /* YAML parsing library; its node model with source positions is used to read .textlint.yaml. */
