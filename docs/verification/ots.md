@@ -1,7 +1,7 @@
 # OTS Software Verification
 
 This section provides verification evidence for all Off-The-Shelf (OTS) software items used by
-TextLint: the runtime dependencies of the `DemaConsulting.TextLint` library, the runtime dependency of the
+TextLint: the runtime dependencies of the `DemaConsulting.TextLint` library, the runtime dependencies of the
 `textlint` tool, and the build, test, and documentation tools used by the repository.
 
 ## Scope
@@ -10,7 +10,7 @@ Each OTS item is verified according to its category:
 
 - **Runtime OTS items** ship with the library or the tool and are verified by transitive evidence from the test
   suite of the system that uses them (YamlDotNet and Microsoft.Extensions.FileSystemGlobbing by the library's
-  tests, HelpCards by the tool's tests), which exercise them for real, without test doubles
+  tests, HelpCards and TestResults by the tool's tests), which exercise them for real, without test doubles
 - **OTS tools** never ship and are verified by the evidence they produce in CI: their own self-validation results
   (where the tool supports `--validate`), FileAssert assertions on the files they produce, or, for a test framework
   such as xUnit, the test run itself
@@ -21,6 +21,7 @@ Internal OTS design is out of scope; only integration and usage evidence is docu
 
 - FileSystemGlobbing (*filesystemglobbing.md*) — glob pattern matching library
 - HelpCards (*help-cards.md*) — built-in help library
+- TestResults (*test-results.md*) — TRX and JUnit results writer
 - YamlDotNet (*yamldotnet.md*) — YAML parsing library
 
 ## OTS Tools

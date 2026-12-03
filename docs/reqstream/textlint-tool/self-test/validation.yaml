@@ -27,6 +27,8 @@ sections:
         justification: |
           TRX format is compatible with MSTest and ReqStream requirements traceability tools,
           enabling integration with CI/CD systems that process MSTest output.
+        children:
+          - TextLint-OTS-TestResults-Trx
         tests:
           - Validation_Run_WithTrxResultsFile_WritesTrxFile
           - Validation_Run_WithResultsFileInMissingFolder_WritesFile
@@ -38,6 +40,8 @@ sections:
         justification: |
           JUnit XML format is compatible with many CI tools (Jenkins, GitHub Actions, GitLab CI),
           enabling broad integration with CI/CD pipelines that process JUnit output.
+        children:
+          - TextLint-OTS-TestResults-JUnit
         tests:
           - Validation_Run_WithXmlResultsFile_WritesXmlFile
 

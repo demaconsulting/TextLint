@@ -12,4 +12,7 @@ package TextLintTool_Validation {
             requirementFiles = ("docs/reqstream/textlint-tool/self-test/validation.yaml");
         }
     }
+
+    // Writes the self-validation results as TRX or JUnit XML
+    dependency ValidationUsesTestResults from Validation to OtsDependencies::TestResults;
 }

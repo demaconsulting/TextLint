@@ -158,7 +158,7 @@ before writing it.
   `FileDiagnostic.Format`, and `SpellCheckNote.Format`. See the *TextLint* design.
 
 - **DemaConsulting.TestResults**: provides `TestResults`, `TestResult`, and `TestOutcome` for
-  accumulating self-validation results.
+  accumulating self-validation results (see *TestResults*, the OTS integration design).
 - **DemaConsulting.TestResults.IO**: provides `TrxSerializer` and `JUnitSerializer` for writing
   results files.
 - **DemaConsulting.HelpCards**: loads, validates, and serves the built-in help cards for the `help` command

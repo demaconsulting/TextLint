@@ -2,7 +2,7 @@
 
 This document provides the integration and usage design for all Off-The-Shelf (OTS) software
 items used by TextLint: the runtime dependencies of the `DemaConsulting.TextLint` library, which
-flow to consumers of its package, the runtime dependency of the `textlint` tool, and the build, test,
+flow to consumers of its package, the runtime dependencies of the `textlint` tool, and the build, test,
 and documentation tools used by the repository.
 
 ## Scope
@@ -18,6 +18,7 @@ Runtime OTS items ship with the library or the tool. They are parts of the syste
 
 - FileSystemGlobbing (*filesystemglobbing.md*) — glob pattern matching library, a package reference of the library
 - HelpCards (*help-cards.md*) — built-in help library, a package reference of the tool
+- TestResults (*test-results.md*) — TRX and JUnit results writer, a package reference of the tool
 - YamlDotNet (*yamldotnet.md*) — YAML parsing library, a package reference of the library
 
 ## OTS Tools

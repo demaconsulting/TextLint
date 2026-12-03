@@ -895,6 +895,13 @@ reviews:
       - "docs/design/ots/help-cards.md"
       - "docs/verification/ots/help-cards.md"
 
+  - id: OTS-TestResults
+    title: Review that TestResults Provides Required Functionality
+    paths:
+      - "docs/reqstream/ots/test-results.yaml"
+      - "docs/design/ots/test-results.md"
+      - "docs/verification/ots/test-results.md"
+
   - id: OTS-YamlDotNet
     title: Review that YamlDotNet Provides Required Functionality
     paths:

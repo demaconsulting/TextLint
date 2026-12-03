@@ -33,4 +33,14 @@ package OtsDependencies {
             requirementFiles = ("docs/reqstream/ots/help-cards.yaml");
         }
     }
+
+    part def TestResults {
+        doc /* DemaConsulting.TestResults: writes the self-validation results of the textlint tool as TRX or JUnit XML. */
+
+        metadata info : SoftwareInfo {
+            designFiles = ("docs/design/ots/test-results.md");
+            verificationFiles = ("docs/verification/ots/test-results.md");
+            requirementFiles = ("docs/reqstream/ots/test-results.yaml");
+        }
+    }
 }

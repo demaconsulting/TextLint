@@ -68,6 +68,7 @@ input-files:
   - docs/verification/ots.md
   - docs/verification/ots/filesystemglobbing.md
   - docs/verification/ots/help-cards.md
+  - docs/verification/ots/test-results.md
   - docs/verification/ots/yamldotnet.md
   - docs/verification/ots/tools/buildmark.md
   - docs/verification/ots/tools/canvasnet.md
