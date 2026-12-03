@@ -152,9 +152,12 @@ if ($Changed) {
         # YamlLint: YAML files (including .yamllint.yaml)
         $inputsChanged.yamllint = $toolManifest -or (Test-AnyMatch $files '\.ya?ml$')
 
-        # TextLint: the file types in the 'files' setting of .textlint.yaml (and that YAML file itself), and the
-        # sources of this repository's own TextLint tool and library (the check runs the tool built from them)
-        $inputsChanged.textlint = Test-AnyMatch $files '\.(md|yaml|yml|json|cs|cpp|hpp|h|txt)$|^src/DemaConsulting\.TextLint(\.Tool)?/|^dictionaries/'
+        # TextLint: the file types in the 'files' setting of .textlint.yaml (and that YAML file itself), and every
+        # input of the tool this check builds: the Tool project, the library it references, the DictionaryBuilder
+        # the library runs at build time with the word lists under dictionaries/, and the build-wide files that
+        # change how they compile (global.json selects the SDK; .editorconfig rules fail the build as errors)
+        $inputsChanged.textlint = Test-AnyMatch $files ('\.(md|yaml|yml|json|cs|cpp|hpp|h|txt)$' +
+            '|^src/DemaConsulting\.TextLint(\.Tool|\.DictionaryBuilder)?/|^dictionaries/|^global\.json$|^\.editorconfig$')
 
         # LintMark: Markdown files, .lintmark.yaml, and .editorconfig (LintMark reads both)
         $inputsChanged.lintmark = $toolManifest -or (Test-AnyMatch $files '\.md$|(^|/)\.lintmark\.yaml$|(^|/)\.editorconfig$')
