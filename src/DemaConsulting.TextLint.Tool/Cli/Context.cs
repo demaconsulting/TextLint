@@ -20,6 +20,7 @@
 
 using System.Collections.Immutable;
 using System.Globalization;
+using DemaConsulting.TextLint.Tool.Utilities;
 
 namespace DemaConsulting.TextLint.Tool.Cli;
 
@@ -129,7 +130,9 @@ internal sealed class Context : IDisposable
     /// <param name="args">Command-line arguments.</param>
     /// <returns>A new Context instance.</returns>
     /// <exception cref="ArgumentException">Thrown when arguments are invalid.</exception>
-    /// <exception cref="InvalidOperationException">Thrown when the specified log file cannot be opened.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     Thrown when the folder of the specified log file cannot be created or the log file cannot be opened.
+    /// </exception>
     public static Context Create(string[] args)
     {
         // Validate input
@@ -167,17 +170,26 @@ internal sealed class Context : IDisposable
     ///     Opens the log file for writing
     /// </summary>
     /// <param name="logFile">Log file path</param>
+    /// <remarks>
+    ///     The folder of the log file is created when it does not exist.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    ///     Thrown when the folder cannot be created or the file cannot be opened.
+    /// </exception>
     private void OpenLogFile(string logFile)
     {
         try
         {
+            // Create the folder of the log file when it does not exist
+            PathHelpers.CreateParentDirectory(logFile);
+
             // Open with AutoFlush enabled so log entries are immediately written to disk
             // even if the application terminates unexpectedly before Dispose is called
             _logWriter = new StreamWriter(logFile, append: false) { AutoFlush = true };
         }
         // Generic catch is justified here to wrap any file system exception with context.
-        // Expected exceptions include IOException, UnauthorizedAccessException, ArgumentException,
-        // NotSupportedException, and other file system-related exceptions.
+        // Expected exceptions include IOException, UnauthorizedAccessException, and, for a malformed path,
+        // ArgumentException and NotSupportedException; Program reports the wrapper as Error: with exit code 1.
         catch (Exception ex)
         {
             throw new InvalidOperationException($"Failed to open log file '{logFile}': {ex.Message}", ex);
@@ -372,16 +384,17 @@ internal sealed class Context : IDisposable
         /// <exception cref="ArgumentException">Thrown when the argument starts with a dash, or is empty or white space.</exception>
         private int ParsePositionalArgument(string arg, int index)
         {
-            // A leading dash marks an option, so an unknown one is an error rather than a file name
+            // A leading dash marks an option, so an unknown one is an error rather than a file name.
+            // No parameter name: Program prints the message, which must not end in "(Parameter 'arg')"
             if (arg.StartsWith('-'))
             {
-                throw new ArgumentException($"Unsupported argument '{arg}'", nameof(arg));
+                throw new ArgumentException($"Unsupported argument '{arg}'");
             }
 
             // An empty pattern can only be a scripting mistake, such as an unset variable
             if (string.IsNullOrWhiteSpace(arg))
             {
-                throw new ArgumentException("A file pattern argument must not be empty", nameof(arg));
+                throw new ArgumentException("A file pattern argument must not be empty");
             }
 
             Globs.Add(arg);
@@ -410,8 +423,11 @@ internal sealed class Context : IDisposable
         /// </summary>
         /// <remarks>
         ///     A value that starts with a dash is taken to be the next option, so a forgotten value is
-        ///     reported as missing instead of swallowing the option that follows it. A value that is empty
-        ///     or white space is also reported as missing, because it can only come from an unset variable.
+        ///     reported as missing instead of swallowing the option that follows it: <c>--log --silent</c>
+        ///     is an error, not a log file named <c>--silent</c>. This covers every option of the tool and
+        ///     any misspelled one; a file name that starts with a dash is written as <c>./-name</c>. A value
+        ///     that is empty or white space is also reported as missing, because it can only come from an
+        ///     unset variable.
         /// </remarks>
         /// <param name="arg">Argument name</param>
         /// <param name="args">All arguments</param>
@@ -421,9 +437,10 @@ internal sealed class Context : IDisposable
         /// <exception cref="ArgumentException">Thrown when the value is missing, empty, or looks like an option.</exception>
         private static string GetRequiredStringArgument(string arg, string[] args, int index, string description)
         {
+            // No parameter name: Program prints the message, which must not end in "(Parameter 'args')"
             if (index >= args.Length || string.IsNullOrWhiteSpace(args[index]) || args[index].StartsWith('-'))
             {
-                throw new ArgumentException($"{arg} requires {description}", nameof(args));
+                throw new ArgumentException($"{arg} requires {description}");
             }
 
             return args[index];
@@ -453,7 +470,7 @@ internal sealed class Context : IDisposable
                 result < min ||
                 result > max)
             {
-                throw new ArgumentException($"{arg} requires an integer between {min} and {max} for {description}", nameof(args));
+                throw new ArgumentException($"{arg} requires an integer between {min} and {max} for {description}");
             }
 
             return result;

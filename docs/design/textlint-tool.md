@@ -41,6 +41,7 @@ flowchart TD
     LintReporter --> Context
     Validation --> Program
     Validation --> PathHelpers
+    Context --> PathHelpers
     LintRunner -.-> Library[TextLint library]
 ```
 
@@ -50,7 +51,8 @@ command from the built-in help cards; otherwise it creates a `Context` from the 
 `Context`. `LintRunner` finds and loads the settings, calls the `TextLint` library, and hands the result to
 `LintReporter`, which writes it through `Context`. `Validation` calls `Program.Run` recursively to exercise the
 tool during self-testing, including real spell-checking scenarios, and uses `PathHelpers` to construct safe
-temporary file paths.
+temporary file paths. `Context` and `Validation` both use `PathHelpers` to create the folder of an output file
+before writing it.
 
 ## External Interfaces
 
@@ -69,9 +71,14 @@ temporary file paths.
   disable are still selected, so disabling every file is a success with a note), a settings or
   usage error, or a failed self-validation.
 - *Constraints*: Unknown, missing, empty, repeated, or out-of-range arguments cause exit code 1 and an error
-  message on stderr. Argument errors are found before `--silent` and `--log` take effect, so they are always
-  printed and never logged (see Standard Error). Running with no file patterns and no `files` setting is a usage
-  error with guidance, not a success.
+  message on stderr. A value that starts with a dash is taken for the next option and reported as missing, so an
+  option of the tool is never swallowed as a value (`--log --silent` is an error, not a log file named
+  `--silent`). Running with no file patterns and no `files` setting is a usage error with guidance, not a success.
+  *Error reporting and `--silent`/`--log`*: argument errors, and a log file that cannot be opened, are found
+  while the `Context` is being created, before `--silent` and `--log` take effect, so they are always printed to
+  stderr and never logged. Every error found after that is reported through `Context.WriteError`: `--silent`
+  hides it from the console, `--log` records it, and the exit code is 1 either way. An exception that escapes to
+  `Program.Main` is printed to stderr like an argument error.
 
 **Help Command**: Built-in help, answered from help cards embedded in the tool assembly.
 
@@ -105,9 +112,8 @@ temporary file paths.
 - *Contract*: Writes error messages in red when a failure of the tool or its input occurs: a usage or argument
   error, a settings error, a missing directory, an unsupported pattern or language, or an empty selection.
   Errors of the run itself are suppressed when `--silent` is active, but the exit code is still set to 1. An
-  argument error is written even then, because it arises while the command line is parsed, before the output
-  settings exist (the other DEMA command-line tools behave the same); it is not written to the log file, which
-  may not have been opened.
+  argument error is written even then (see *Error reporting* under Command-Line Interface); the other DEMA
+  command-line tools behave the same.
 - *Constraints*: Color output requires a terminal that supports `ConsoleColor`. Findings and per-file problems
   are results and go to standard output, not here.
 
@@ -127,8 +133,9 @@ temporary file paths.
 - *Type*: File.
 - *Role*: Provider.
 - *Contract*: When `--log <file>` is supplied, all `Context.WriteLine` and `Context.WriteError`
-  output is written to the file regardless of `--silent`. The file is truncated at open.
-- *Constraints*: The path must be writable; failure to open the file raises an
+  output is written to the file regardless of `--silent`. The file is truncated at open, and its
+  folder is created when it does not exist.
+- *Constraints*: The path must be writable; failure to create the folder or open the file raises an
   `InvalidOperationException` and causes exit code 1.
 
 **Results File**: Optional self-validation results file.
@@ -137,8 +144,10 @@ temporary file paths.
 - *Role*: Provider.
 - *Contract*: When `--results <file>` is supplied alongside `--validate`, self-validation results
   are serialized to the file. Extension `.trx` selects MSTest TRX format; `.xml` selects JUnit
-  XML format.
+  XML format. The folder of the file is created when it does not exist.
 - *Constraints*: Any other extension causes an error message and exit code 1; no file is written.
+  A folder that cannot be created, or a file that cannot be written, is reported through
+  `Context.WriteError` and causes exit code 1.
 
 ## Dependencies
 
@@ -168,8 +177,8 @@ N/A - not a safety-classified software item.
    answer to the console, and `Program.Main` returns its exit code. Any other first argument returns at once
    without building the catalog.
 3. `Program.Main` calls `Context.Create(args)`, which parses the arguments and opens the log
-   file if `--log` was specified. An `ArgumentException` or `InvalidOperationException` at
-   this point is caught, written to stderr, and causes exit code 1.
+   file if `--log` was specified, creating its folder when needed. An `ArgumentException` or
+   `InvalidOperationException` at this point is caught, written to stderr, and causes exit code 1.
 4. `Program.RunCancelable(context, token)` inspects the parsed flags and dispatches to one handler:
    - `--version` flag → `context.WriteLine(Version)`, then return.
    - Otherwise, `PrintBanner` is called first; then:
@@ -182,7 +191,9 @@ N/A - not a safety-classified software item.
    `SpellChecker.CheckAsync`, and calls `LintReporter.Write`. It marks the run failed when the result has
    problems. Failures caused by the user's input or environment are written to stderr as errors.
 6. `Program.Main` returns `context.ExitCode` (0 if no errors were reported and the run was not marked failed,
-   1 otherwise).
+   1 otherwise). An expected failure that escapes to `Program.Main` (an argument, operation, file-system, or
+   bad-data exception) is written to stderr as `Error: {message}` and causes exit code 1; any other exception
+   is written as `Unexpected error: {message}` and re-thrown.
 
 ## Design Constraints
 
@@ -196,6 +207,8 @@ N/A - not a safety-classified software item.
   close any open log file handle.
 - Path safety: all caller-supplied path components are validated by `PathHelpers.SafePathCombine`
   before file-system use.
+- Output folders: every output file path is passed to `PathHelpers.CreateParentDirectory`
+  before the file is written, so a missing folder is created the same way for every output.
 - Layering: the tool is a thin command-line front-end. No linting logic (configuration loading,
   file discovery, dictionaries, tokenization, spell checking, results) may be added to the tool;
   it belongs in the `DemaConsulting.TextLint` library, which the tool calls. The tool owns only policy and

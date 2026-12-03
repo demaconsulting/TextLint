@@ -72,8 +72,8 @@ examples:
 ---
 {{tool}} {{version}} is a .NET tool.
 It reads the settings file and the files it selects, and writes only the
-files that `--log` and `--results` name; `--validate` uses a temporary
-folder.
+files that `--log` and `--results` name (creating their folders);
+`--validate` uses a temporary folder.
 
 1. **Install it.** Installing needs a .NET SDK, and running the tool needs
    the .NET 10 runtime, which the .NET 10 SDK includes. For a

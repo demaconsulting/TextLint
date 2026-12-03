@@ -2,10 +2,12 @@
 
 #### Verification Approach
 
-`PathHelpers` is verified with unit tests defined in `PathHelpersTests.cs`. Because `PathHelpers`
-performs pure path manipulation using only .NET BCL types, no mocking or test doubles are
+`PathHelpers` is verified with unit tests defined in `PathHelpersTests.cs`. `SafePathCombine`
+performs pure path manipulation using only .NET BCL types, so no mocking or test doubles are
 required. Tests call `PathHelpers.SafePathCombine` directly with controlled base and relative
 path arguments and assert on the returned string or the thrown exception type and message.
+`CreateParentDirectory` is tested against real folders below the system temporary folder, which
+each test creates with a unique name and deletes afterward.
 
 #### Test Environment
 
@@ -20,6 +22,9 @@ N/A - standard test environment.
 - Absolute paths supplied as the relative argument cause `ArgumentException`.
 - Null inputs cause `ArgumentNullException`.
 - A filename beginning with `".."` that is not a traversal sequence is accepted correctly.
+- `CreateParentDirectory` creates every missing folder of an output file path, keeps an existing
+  folder's contents, throws an `IOException` when a file has the folder's name, throws
+  `ArgumentNullException` for a null path, and throws `ArgumentException` for an empty or blank path.
 
 #### Test Scenarios
 
@@ -74,3 +79,29 @@ the `basePath` argument; an `ArgumentNullException` is thrown, confirming the nu
 as the `relativePath` argument; an `ArgumentNullException` is thrown, confirming the null guard
 on `relativePath`. This scenario is tested by
 `PathHelpers_SafePathCombine_NullRelativePath_ThrowsArgumentNullException`.
+
+**PathHelpers_CreateParentDirectory_MissingFolder_CreatesFolder**: The path of a file two folder
+levels below a folder that does not exist is passed; both folders are created and the file itself
+is not. This scenario is tested by `PathHelpers_CreateParentDirectory_MissingFolder_CreatesFolder`.
+
+**PathHelpers_CreateParentDirectory_ExistingFolder_KeepsContents**: The path of a new file in an
+existing folder that already holds a file is passed; no exception is thrown and the existing file
+is unchanged. This scenario is tested by
+`PathHelpers_CreateParentDirectory_ExistingFolder_KeepsContents`.
+
+**PathHelpers_CreateParentDirectory_FolderIsFile_ThrowsIOException**: The path of a file whose
+folder name is taken by an existing file is passed; an `IOException` is thrown, so the caller can
+report the failure. This scenario is tested by
+`PathHelpers_CreateParentDirectory_FolderIsFile_ThrowsIOException`.
+
+**PathHelpers_CreateParentDirectory_NullPath_ThrowsArgumentNullException**: `null` is passed as
+the file path; an `ArgumentNullException` is thrown. This scenario is tested by
+`PathHelpers_CreateParentDirectory_NullPath_ThrowsArgumentNullException`.
+
+**PathHelpers_CreateParentDirectory_EmptyPath_ThrowsArgumentException**: An empty string and a
+blank string are passed as the file path; an `ArgumentException` is thrown for each. This
+scenario is tested by `PathHelpers_CreateParentDirectory_EmptyPath_ThrowsArgumentException`.
+
+**PathHelpers_CreateParentDirectory_MalformedPath_ThrowsArgumentException**: A path that contains a null
+character is passed as the file path; an `ArgumentException` is thrown, which every caller reports as an error. This
+scenario is tested by `PathHelpers_CreateParentDirectory_MalformedPath_ThrowsArgumentException`.

@@ -14,6 +14,8 @@ tool's requirements; it verifies that the tool behaves correctly in the deployme
 `Validation` holds no instance state. The class is `internal static`; all state is local to
 `Run` and the private test methods. The sample words used by the scenarios are named constants: a misspelling and
 a second one that no dictionary holds, and an American and a British spelling of one word.
+**MinimumNameWidth**: `int` constant (19) and **MinimumValueWidth**: `int` constant (50) — the minimum widths of
+the name and value columns of the information table.
 
 #### Key Methods
 
@@ -30,6 +32,17 @@ Calls `PrintValidationHeader`, constructs a `TestResults` object named
 of the thirteen spell-checking scenarios, prints
 totals (using `WriteError` if any tests failed), and calls `WriteResultsFile` if
 `context.ResultsFile` is set.
+
+**PrintValidationHeader**: Writes the report heading and the information table.
+
+- *Parameters*: `Context context` — the output channel and heading depth.
+- *Returns*: `void`.
+
+Writes a heading at `context.HeadingDepth`, then a two-column Markdown table of the tool version, machine name,
+OS version, .NET runtime, and UTC time stamp. The name column is `MinimumNameWidth` (19) characters wide or as
+wide as the longest name, and the value column is `MinimumValueWidth` (50) characters wide or as wide as the
+longest value. The header, the separator, and every row are padded to these two widths, so all lines of the
+table have the same width.
 
 **RunLintScenario**: Runs one spell-checking scenario and records its outcome.
 
@@ -103,7 +116,9 @@ exception is caught by a broad `catch (Exception)` and recorded via `HandleTestE
 
 Determines the format from the file extension: `.trx` uses `TrxSerializer.Serialize`; `.xml`
 uses `JUnitSerializer.Serialize`. Any other extension calls `context.WriteError` with a
-descriptive message and returns without writing. File-write exceptions are caught by a broad
+descriptive message and returns without writing. Before writing, it calls `PathHelpers.CreateParentDirectory` so
+the folder of the results file is created when it does not exist. Folder-creation and file-write exceptions
+(including `ArgumentException` and `NotSupportedException` for a malformed path) are caught by a broad
 `catch (Exception)` and reported via `context.WriteError`.
 
 **CreateTestResult**: Creates a `TestResult` pre-populated with class and code-base metadata.
@@ -138,7 +153,8 @@ Implements `IDisposable`. The constructor calls `Directory.CreateDirectory` and 
 `Run` throws `ArgumentNullException` if `context` is null. Each test runner wraps its body in
 a broad `catch (Exception)` to ensure test-suite robustness: any unexpected exception is
 recorded as a test failure via `HandleTestException` and execution continues with the next test.
-`WriteResultsFile` catches file-write exceptions and reports them via `context.WriteError`.
+`WriteResultsFile` catches folder-creation and file-write exceptions and reports them via `context.WriteError`
+as `"Error: Failed to write results file: {detail}"`, causing `context.ExitCode` to return 1.
 
 An unsupported `context.ResultsFile` extension is treated as a user error: `WriteError` is
 called with a descriptive message
@@ -149,7 +165,8 @@ the method returns without writing a file, causing `context.ExitCode` to return 
 
 - **Context** — output channel for header lines, test result lines, and summary totals.
 - **Program** — `Program.Run` is called within each test runner and each scenario to exercise the tool.
-- **PathHelpers** — `SafePathCombine` constructs log file paths inside temporary directories.
+- **PathHelpers** — `SafePathCombine` constructs log file paths inside temporary directories;
+  `CreateParentDirectory` creates the folder of the results file.
 - **DemaConsulting.TestResults** — `TestResults`, `TestResult`, and `TestOutcome` types for
   accumulating and representing self-validation results.
 - **DemaConsulting.TestResults.IO** — `TrxSerializer` and `JUnitSerializer` for serializing

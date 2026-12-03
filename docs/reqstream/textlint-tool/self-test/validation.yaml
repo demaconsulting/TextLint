@@ -17,6 +17,7 @@ sections:
           - TextLintTool-Utilities-SafePaths
         tests:
           - Validation_Run_WithSilentContext_PrintsSummary
+          - Validation_Run_InformationTable_AllRowsHaveSameWidth
           - Validation_Run_WithSilentContext_ExitCodeIsZero
 
       - id: TextLintTool-Validation-TrxResults
@@ -28,6 +29,7 @@ sections:
           enabling integration with CI/CD systems that process MSTest output.
         tests:
           - Validation_Run_WithTrxResultsFile_WritesTrxFile
+          - Validation_Run_WithResultsFileInMissingFolder_WritesFile
 
       - id: TextLintTool-Validation-XmlResults
         title: >-
@@ -49,6 +51,17 @@ sections:
           surface output configuration errors automatically.
         tests:
           - Validation_Run_WithUnsupportedResultsFormat_DoesNotWriteFile
+
+      - id: TextLintTool-Validation-ResultsWriteFailure
+        title: >-
+          The Validation class shall report an error and set exit code 1 when the results file cannot be
+          written, including when its folder cannot be created or its path is malformed.
+        justification: |
+          A results file that cannot be written loses the validation evidence, so the failure must be
+          reported as an Error: message with exit code 1 rather than an unhandled exception.
+        tests:
+          - Validation_Run_WithResultsFolderBlockedByFile_ReportsError
+          - Validation_Run_WithMalformedResultsPath_ReportsError
 
       - id: TextLintTool-Validation-LintScenarios
         title: >-
