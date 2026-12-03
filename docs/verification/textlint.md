@@ -61,7 +61,7 @@ configuration checks are design-constraint guards that are not linked to a requi
   endings, `custom-patterns` and `markdown-links`, also have a recording made with every line ending turned into a
   carriage return and a line feed. The `markdown-links` corpus has the neutral extension of the others, so cspell is
   told the Markdown language when it is recorded, and TextLint checks it under a source name with a Markdown extension.
-  These outputs were recorded with the real cspell 10.1.1, and the version is stated in the header of every recording.
+  These outputs were recorded with the real cspell, and its version is stated in the header of every recording.
   The repository no longer carries cspell or its recorder, so the recordings are fixed evidence: a changed corpus needs
   a new recording made with cspell outside this repository.
   The corpus of the ignoreRegExp directive is `ignore-regexp`, with a settings file that defines the pattern one of the

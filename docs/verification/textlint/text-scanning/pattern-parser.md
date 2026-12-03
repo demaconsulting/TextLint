@@ -90,7 +90,7 @@ invariant culture option and no .NET case option, because the case behavior is w
 the documented five seconds, and the published limit constant is five thousand milliseconds.
 
 **PatternParser_Parse_CaseFlag_KeepsTheJavaScriptLetterEquivalence**: Each row, recorded from the JavaScript engine
-(Node.js 22), gives an entry with the i flag, with and without u, a text, and the matches that JavaScript finds. The
+(Node.js), gives an entry with the i flag, with and without u, a text, and the matches that JavaScript finds. The
 rows cover the Kelvin sign and the long s with and without the u flag, the micro sign and the sigma forms, the sharp s
 and its capital, the Turkish dotted and dotless i, classes and their negations, the word shorthands, Unicode
 properties, a word boundary, a letter outside the basic plane, the letters U+A7CE to U+A7D5 that a runtime may treat
@@ -158,7 +158,7 @@ ordinary patterns are not affected by the limit.
 negated property, and shorthands, in both modes, are translated by two hundred parallel calls, and every result equals
 the sequential one, so the shared caches do not change a result.
 
-**PatternParser_Parse_BracedCodePointWithLeadingZeros_IsAccepted**: Each row, recorded from Node.js v22.18.0, gives a
+**PatternParser_Parse_BracedCodePointWithLeadingZeros_IsAccepted**: Each row, recorded from Node.js, gives a
 braced code point written with and without leading zeros (up to twenty digits), and with the largest value, 10FFFF; it
 matches the character it names and translates to the same pattern as the form without the zeros.
 
@@ -178,11 +178,11 @@ error of the regular expression engine on a text that almost matches, instead of
 production limit of five seconds, and a limit of zero, a negative limit, and an infinite limit are each rejected with an
 out-of-range error.
 
-The helpers have their own test files, `JavaScriptCaseFoldingTests.cs` and `JavaScriptSyntaxTests.cs`. The reference
-for case folding is `Data/javascript-case-groups.txt`, the letter groups recorded from Node.js 22 (Unicode 16) by
-`generate-javascript-case-data.mjs` (in `tools/javascript-oracles`), which also writes the table
-`JavaScriptCaseData.cs` that the library embeds; both are checked in and the script is not run by the build. The case
-tests do not use a casing function of the runtime, so they give the same result on every platform; they were run on
+The helpers have their own test files, `JavaScriptCaseFoldingTests.cs` and `JavaScriptSyntaxTests.cs`. The reference for
+case folding is `Data/javascript-case-groups.txt`, the letter groups recorded from Node.js (Unicode 16; the file header
+names the Node.js release) by `generate-javascript-case-data.mjs` (in `tools/javascript-oracles`), which also writes the
+table `JavaScriptCaseData.cs` that the library embeds; both are checked in and the script is not run by the build. The
+case tests do not use a casing function of the runtime, so they give the same result on every platform; they were run on
 Windows and on Linux.
 
 **JavaScriptCaseFolding_Equivalents_EveryCodeUnit_ReproducesTheRecordedGroupsExactly**: For each mode (`i` and `iu`),
@@ -227,7 +227,7 @@ that has a case, the closed set of that character is exactly its group.
 **JavaScriptCaseFolding_CloseCodePoints_NullSet_ThrowsArgumentNullException**: A null set throws a null-argument error.
 
 The translation with the `u` flag has its own test file, `JavaScriptUnicodeModeTests.cs`. Its reference is
-`Data/javascript-unicode-matches.txt`, 211 cases recorded from Node.js v22.18.0 by
+`Data/javascript-unicode-matches.txt`, 211 cases recorded from the Node.js release named in its header by
 `tools/javascript-oracles/record-unicode-mode-matches.mjs`
 (checked in; the script is not run by the build): each case is a pattern, its flags, a text, and the non-empty matches
 that JavaScript finds, with the strings as hexadecimal code units so that lone surrogates survive.

@@ -72,8 +72,8 @@ named by an absolute path is reported by that path), and `TextLintTool_CheckOver
 as kubectl, kubernetes, github, powershell, and nuget are accepted from the bundled technical dictionary under both
 `en-US` and `en-GB`, while the one misspelling beside them is the only finding), and
 `TextLintTool_CheckCspellTokenization` (a camel-case identifier is split and each word reported at its own column, while
-a URL, an e-mail address, and a hexadecimal number are ignored, as cspell 10 records for the same constructs in the
-parity corpus).
+a URL, an e-mail address, and a hexadecimal number are ignored, as the cspell recordings of the parity corpus show for
+the same constructs).
 
 Every scenario compares the complete list of error lines of each run (`LintRunOutcome.Findings`, each
 `file(line,column): error: message` line, in order) with its expected list, which is empty for a clean run, so an extra
