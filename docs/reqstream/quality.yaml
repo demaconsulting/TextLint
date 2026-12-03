@@ -113,7 +113,8 @@ sections:
         tags: [quality]
         justification: |
           YAML and Markdown quality enforcement depends on the linting and fixing
-          capabilities of YamlLint and LintMark. This grouping requirement links those
+          capabilities of YamlLint and LintMark. CI only lints and fails on findings;
+          fixing is a local fix.ps1 step. This grouping requirement links those
           OTS requirements to the quality root so they participate in orphan detection
           without being falsely reported as disconnected from tool functionality.
         children:
