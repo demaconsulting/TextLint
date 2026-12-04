@@ -107,9 +107,12 @@ temporary folder.
    dotnet {{tool}} --validate
    ```
 
-Print any topic with `{{tool}} help TOPIC`, find one with
-`{{tool}} help --search WORDS`, and add --json to get any help answer as
-JSON.
+Print any topic with `dotnet {{tool}} help TOPIC`, find one with
+`dotnet {{tool}} help --search WORDS`, and add --json to get any help answer
+as JSON.
+
+The other topics write commands as `{{tool}} ...`, the global form; with a
+local tool, start them with `dotnet {{tool}}`.
 
 ## Install details
 
@@ -125,6 +128,4 @@ For one machine, install it globally and run it as {{tool}}, without the
 dotnet tool install -g DemaConsulting.TextLint.Tool
 ```
 
-The other topics write commands as `{{tool}} ...`, the global form; with a
-local tool, start them with `dotnet {{tool}}`.
 This help describes {{tool}} {{version}}.
