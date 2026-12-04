@@ -34,9 +34,14 @@ sections:
           - HelpCommand_CreateOptions_ShippedCatalog_PassesValidation
 
       - id: TextLintTool-HelpCommand-LineWidth
-        title: The HelpCommand class shall print every help card in lines of at most 120 characters.
+        title: >-
+          The HelpCommand class shall print every help card in lines of at most 120 characters, and, as text at a
+          width of 80, with no line wider than 80 characters outside its fenced code blocks.
         justification: |
           Help is read in terminals and CI logs. Expanded links and tokens make printed lines
-          longer than the card source, so the printed width is what must stay readable.
+          longer than the card source, so the printed width is what must stay readable. Most
+          terminals are 80 columns wide, so the prose of a card must fit that width; only code,
+          which is never wrapped, may be wider.
         tests:
           - HelpCommand_TryRun_EveryCard_FitsMaximumLineWidth
+          - HelpCommand_TryRun_EveryCardAtWidth80_ProseFitsTerminalWidth

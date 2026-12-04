@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Globalization;
 using DemaConsulting.HelpCards.Catalog;
 using DemaConsulting.HelpCards.Integration;
 using DemaConsulting.HelpCards.Testing;
@@ -34,6 +35,12 @@ public class HelpCommandTests
     ///     The widest line a printed help card may have.
     /// </summary>
     private const int MaxLineWidth = 120;
+
+    /// <summary>
+    ///     The terminal width at which the prose of a printed help card must fit: every line outside a
+    ///     fenced code block, printed with <c>--width 80</c>, is at most this long.
+    /// </summary>
+    private const int TerminalWidth = 80;
 
     /// <summary>
     ///     The version the width test prints for the <c>{{version}}</c> token: a long prerelease version
@@ -96,21 +103,8 @@ public class HelpCommandTests
         // expanded, and measure its widest line
         var widths = catalog.Cards.Select(card =>
         {
-            using var output = new StringWriter();
-            using var error = new StringWriter();
-            var shipped = HelpCommand.CreateOptions(output, error);
-            var cli = HelpCli.Create(new HelpCliOptions
-            {
-                ToolName = shipped.ToolName,
-                Version = RepresentativeVersion,
-                ConfigureCatalog = shipped.ConfigureCatalog,
-                CommandTemplate = shipped.CommandTemplate,
-                DefaultWidth = shipped.DefaultWidth,
-                Output = output,
-                Error = error
-            });
-            var answered = cli.TryRun(["help", card.Id], out var exitCode);
-            return (card.Id, Answered: answered, ExitCode: exitCode, Width: output.ToString().Split('\n').Max(line => line.TrimEnd('\r').Length));
+            var (answered, exitCode, text) = PrintCard("help", card.Id);
+            return (card.Id, Answered: answered, ExitCode: exitCode, Width: SplitLines(text).Max(line => line.Length));
         }).ToList();
 
         // Assert: every card was answered with exit code 0, and none has a line wider than the maximum
@@ -123,5 +117,95 @@ public class HelpCommandTests
                 width.Width <= MaxLineWidth,
                 $"Card '{width.Id}' has a line of {width.Width} characters; the maximum is {MaxLineWidth}.");
         });
+    }
+
+    /// <summary>
+    ///     Test that every card printed as text at a width of 80 has no line wider than 80 characters outside
+    ///     its fenced code blocks.
+    /// </summary>
+    [Fact]
+    public void HelpCommand_TryRun_EveryCardAtWidth80_ProseFitsTerminalWidth()
+    {
+        // Arrange: the cards the tool ships
+        var catalog = HelpCatalog.Create(HelpCommand.CreateOptions().GetCatalogConfiguration());
+
+        // Act: print every card as text at a width of 80 with a fixed version, and collect the lines outside
+        // fenced code blocks that are wider than 80 characters
+        var results = catalog.Cards.Select(card =>
+        {
+            var (answered, exitCode, text) = PrintCard(
+                "help", card.Id, "--format", "text", "--width", TerminalWidth.ToString(CultureInfo.InvariantCulture));
+            var wide = ProseLines(text).Where(line => line.Length > TerminalWidth).ToList();
+            return (card.Id, Answered: answered, ExitCode: exitCode, Wide: wide);
+        }).ToList();
+
+        // Assert: every card was answered with exit code 0, and no prose line is wider than the terminal
+        Assert.NotEmpty(results);
+        Assert.All(results, result =>
+        {
+            Assert.True(result.Answered, $"Card '{result.Id}' was not answered.");
+            Assert.Equal(0, result.ExitCode);
+            Assert.True(
+                result.Wide.Count == 0,
+                $"Card '{result.Id}' has prose lines wider than {TerminalWidth} characters:\n" +
+                string.Join('\n', result.Wide));
+        });
+    }
+
+    /// <summary>
+    ///     Prints one help answer with the shipped options but the fixed <see cref="RepresentativeVersion"/>.
+    /// </summary>
+    /// <param name="args">The arguments of the help command, starting with <c>help</c>.</param>
+    /// <returns>Whether the command was answered, its exit code, and the text it printed.</returns>
+    private static (bool Answered, int ExitCode, string Text) PrintCard(params string[] args)
+    {
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var shipped = HelpCommand.CreateOptions(output, error);
+        var cli = HelpCli.Create(new HelpCliOptions
+        {
+            ToolName = shipped.ToolName,
+            Version = RepresentativeVersion,
+            ConfigureCatalog = shipped.ConfigureCatalog,
+            CommandTemplate = shipped.CommandTemplate,
+            DefaultWidth = shipped.DefaultWidth,
+            Output = output,
+            Error = error
+        });
+        var answered = cli.TryRun(args, out var exitCode);
+        return (answered, exitCode, output.ToString());
+    }
+
+    /// <summary>
+    ///     Splits printed text into lines without their line terminators.
+    /// </summary>
+    /// <param name="text">The printed text.</param>
+    /// <returns>The lines of the text.</returns>
+    private static IEnumerable<string> SplitLines(string text) =>
+        text.Split('\n').Select(line => line.TrimEnd('\r'));
+
+    /// <summary>
+    ///     Gets the lines of printed text that lie outside fenced code blocks; the fence lines themselves are
+    ///     skipped too.
+    /// </summary>
+    /// <param name="text">The printed text.</param>
+    /// <returns>The prose lines of the text.</returns>
+    private static IEnumerable<string> ProseLines(string text)
+    {
+        var inFence = false;
+        foreach (var line in SplitLines(text))
+        {
+            var trimmed = line.TrimStart();
+            if (trimmed.StartsWith("```", StringComparison.Ordinal) || trimmed.StartsWith("~~~", StringComparison.Ordinal))
+            {
+                inFence = !inFence;
+                continue;
+            }
+
+            if (!inFence)
+            {
+                yield return line;
+            }
+        }
     }
 }

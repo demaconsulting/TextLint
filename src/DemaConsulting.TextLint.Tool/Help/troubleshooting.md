@@ -55,45 +55,38 @@ examples:
     exit: 2
     expect: "Unknown help card 'no-such-topic'"
 ---
-**Exit codes.**
+Find the exit code or the message you see, then apply the fix below it.
 
-| Code | Meaning |
-| --- | --- |
-| 0 | Every selected file was checked and nothing was found. |
-| 1 | Findings, a file that could not be checked, no file selected, an error, or a failed self-test. |
-| 2 | A wrong `help` argument or an unknown help topic. |
+## Exit codes
 
-Skipped binary files and files that the settings disable do not fail a
-run. Ctrl+C stops the check with exit code 1. A line
-`Unexpected error: ...` means a defect in the tool; please report it.
+- 0: Every selected file was checked and nothing was found.
+- 1: Findings, a file that could not be checked, no file selected, an error, or a failed self-test.
+- 2: A wrong `help` argument or an unknown help topic.
+
+Skipped binary files and files that the settings disable do not fail a run.
+Ctrl+C stops the check with exit code 1. A line `Unexpected error: ...`
+means a defect in the tool; please report it.
+
+## Common messages
+
+- `No files to check`: Give globs, or a `files` setting.
+- `No files matched the file selection`: Check the glob and its quotes, or add --allow-empty (example: [[#no-match]]).
+- `info: No settings file found`: Run the tool in the project folder, or use --root or --config.
+- `Cannot read settings file`: The file does not exist or cannot be read (example: [[#missing-config]]).
+- `is not a supported setting`: An unknown or misspelled key (more in [[configuration]]).
+- `Invalid glob pattern`: The message gives the reason, such as a `?` or a leading `!`.
+- `The root directory ... does not exist`: Check --root (example: [[#missing-root]]).
+- `Unsupported argument`: Check the spelling (more in [[command-line]]). `help` must come first (example:
+  [[#unknown-option]]).
+- `requires ...` or `was specified more than once`: Give each option that takes a value once, with its value.
+- `Unknown word` or `Flagged word`: Fix the text, or change the word lists (more in [[dictionaries]]).
+- `The check was canceled before it finished.`: The run was stopped with Ctrl+C.
+- `Unknown help card`: The topic does not exist. The message lists the topics (example: [[#unknown-topic]]).
+
+## Where errors go
 
 Errors are printed to standard error and set the exit code. Errors found
-during a run, such as a bad settings file, are hidden by `--silent` and
-kept in the `--log` file. Errors in the arguments, and a log file that
-cannot be opened, are found before the run starts: they are always
-printed and never reach the log file, as [[#silent-error]] shows.
-
-**Common messages.**
-
-- `No files to check`: give globs, or a `files` setting.
-- `No files matched the file selection`: check the glob and its quotes,
-  or add `--allow-empty` ([[#no-match]]).
-- `info: No settings file found`: run the tool in the project folder, or
-  use `--root` or `--config`.
-- `Cannot read settings file`: the file does not exist or cannot be read
-  ([[#missing-config]]).
-- `is not a supported setting`: an unknown or misspelled key; see
-  [[configuration]].
-- `Invalid glob pattern`: the message gives the reason, such as a `?` or
-  a leading `!`.
-- `The root directory ... does not exist`: check `--root`
-  ([[#missing-root]]).
-- `Unsupported argument`: check the spelling against [[command-line]].
-  `help` must come first ([[#unknown-option]]).
-- `requires ...` or `was specified more than once`: give each option
-  that takes a value once, with its value.
-- `Unknown word` or `Flagged word`: fix the text, or see [[dictionaries]].
-- `The check was canceled before it finished.`: the run was stopped with
-  Ctrl+C.
-- `Unknown help card`: the topic does not exist. The message lists the
-  topics ([[#unknown-topic]]).
+during a run, such as a bad settings file, are hidden by --silent and kept
+in the --log file. Errors in the arguments, and a log file that cannot be
+opened, are found before the run starts: they are always printed and never
+reach the log file (example: [[#silent-error]]).
