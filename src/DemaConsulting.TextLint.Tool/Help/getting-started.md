@@ -70,37 +70,62 @@ examples:
     content: '{{tool}} help configuration'
     expect: 'ignorePaths'
 ---
-{{tool}} {{version}} is a .NET tool.
-It reads the settings file and the files it selects, and writes only the
-files that `--log` and `--results` name (creating their folders);
-`--validate` uses a temporary folder.
+{{tool}} checks the spelling of source code and documentation. It reads
+`.textlint.yaml` and the files that it selects, and writes only the files
+that --log and --results name (creating their folders); --validate uses a
+temporary folder.
 
-1. **Install it.** Installing needs a .NET SDK, and running the tool needs
-   the .NET 10 runtime, which the .NET 10 SDK includes. For a
-   repository or CI, install it as a local tool. Run the commands
-   that [[#install-local]] prints once, without
-   `dotnet new tool-manifest` when `.config/dotnet-tools.json` exists, and
-   commit that file. In GitHub Actions, copy the steps that
-   [[#ci-steps]] prints. They set up .NET 10 with
-   `actions/setup-dotnet`, run `dotnet tool restore`, and then run
-   `dotnet {{tool}}`. For one machine, install it globally and run it
-   as `{{tool}}`:
+1. Install it in your repository as a local tool. Installing needs a .NET
+   SDK, and running it needs the .NET 10 runtime, which the .NET 10 SDK
+   includes. A local tool runs as `dotnet {{tool}}`, as in every command
+   below:
 
-   ```bash
-   dotnet tool install -g DemaConsulting.TextLint.Tool
+   ```shell
+   dotnet new tool-manifest
+   dotnet tool install --local DemaConsulting.TextLint.Tool
    ```
 
-2. **Configure it.** Put `.textlint.yaml` in the root folder of the
-   repository. It selects the files to check and lists the words of the
-   project; see [[configuration]].
-3. **Check.** The command that [[#check]] prints checks the files that
-   the settings select, and exits 0 when it finds nothing.
-   The command that [[#typo]] prints shows a finding: one line
-   `file(line,column): error: message` for each issue, then a summary
-   line, and exit code 1. See [[spell-checking]] for what is checked.
-4. **Prove it works.** The command that [[#validate]] prints runs the
-   built-in self-tests; see [[self-validation]].
+2. Put `.textlint.yaml` in the root folder of the repository. It selects the
+   files to check and lists the words of the project (more in
+   [[configuration]]).
 
-Print any help topic with `{{tool}} help <topic>`, as in the command that
-[[#topic]] prints. Add `--search <words>` to find a topic, and `--json` to
-get any help answer as JSON.
+3. Check the files that the settings select. The run exits 0 when it finds
+   nothing:
+
+   ```shell
+   dotnet {{tool}}
+   ```
+
+   Each issue prints one line `file(line,column): error: message`, then a
+   summary line follows and the exit code is 1 (what is checked:
+   [[spell-checking]]).
+
+4. Prove that the installed tool works with its built-in self-tests (more in
+   [[self-validation]]):
+
+   ```shell
+   dotnet {{tool}} --validate
+   ```
+
+Print any topic with `dotnet {{tool}} help TOPIC`, find one with
+`dotnet {{tool}} help --search WORDS`, and add --json to get any help answer
+as JSON.
+
+The other topics write commands as `{{tool}} ...`, the global form; with a
+local tool, start them with `dotnet {{tool}}`.
+
+## Install details
+
+Skip `dotnet new tool-manifest` when `.config/dotnet-tools.json` already
+exists, and commit that file. In GitHub Actions, set up .NET 10 with
+actions/setup-dotnet, run `dotnet tool restore`, and then run
+`dotnet {{tool}}` (full steps: [[#ci-steps]]).
+
+For one machine, install it globally and run it as {{tool}}, without the
+`dotnet` prefix:
+
+```shell
+dotnet tool install -g DemaConsulting.TextLint.Tool
+```
+
+This help describes {{tool}} {{version}}.

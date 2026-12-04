@@ -36,37 +36,44 @@ examples:
     exit: 1
     expect: "Flagged word 'utilize'; suggestions: use"
 ---
-**Built-in dictionaries.** The dictionaries are embedded in the tool, so
-it needs no data files:
+The dictionaries are embedded in the tool, so it needs no data files. Choose
+the language with the `language` setting or --language, and add the words
+of your project to `words`.
 
 - American English: `en` or `en-US`, the default.
 - British English: `en-GB`, with the -ise spellings only.
-- Technical terms: software terms, companies, file types, licenses,
-  fonts, programming languages, and tools. They are known in every
-  language.
+- Technical terms: software terms, companies, file types, licenses, fonts, programming languages, and tools. They are
+  known in every language.
 
 `language: en-US, en-GB` accepts both spellings. Names are not
-case-sensitive, and any other language is an error. `--language` wins
-over the settings and the overrides, as [[#british]] shows.
+case-sensitive, and any other language is an error. --language wins over
+the settings and the overrides. This check of an American text with the
+British dictionary reports `favorite` and exits 1:
 
-**Project words.** Add product names, people, and internal terms to
-`words`, which matches any letter case; see [[#project-word]]. An entry
-with digits or punctuation, such as `k8s`, matches the whole token.
+```shell
+{{tool}} --language en-GB guide.md
+```
 
-- `ignoreWords` are never reported, even when they are flagged.
-- `flagWords` are always reported. An entry in lower case matches any
-  letter case, and `word->suggestion` adds a suggestion ([[#flagged]]).
-- The order is: ignored, then flagged, then accepted by `words` or the
-  dictionaries.
-- Words for some folders only go in an override; see [[configuration]].
-- A comment `textlint:words term1 term2` adds words for one document
-  only; see [[spell-checking]].
+## Project words
 
-**Invalid entries** fail the load: a blank entry, an entry with spaces,
-an entry with no letter or digit, and an entry that starts with `!` (use
-`flagWords` instead).
+- `words`: Accepted in any letter case. Add product names, people, and internal terms here (example:
+  [[#project-word]]). An entry with digits or punctuation, such as `k8s`, matches the whole token.
+- `ignoreWords`: Never reported, even when they are flagged.
+- `flagWords`: Always reported. An entry in lower case matches any letter case, and `word->suggestion` adds a
+  suggestion (example: [[#flagged]]).
 
-**Missing words.** Custom dictionary files (`dictionaries`) are not
-supported; list the words in `words`. A general technical term that the
-dictionaries lack can be proposed in an issue at
-`https://github.com/demaconsulting/TextLint/issues`.
+A word is first looked up in `ignoreWords`, then in `flagWords`, and then
+in `words` and the dictionaries. Words for some folders only go in an
+override (more in [[configuration]]). A comment `textlint:words WORD ...`
+adds words for one document only (more in [[spell-checking]]).
+
+## Invalid entries
+
+A blank entry, an entry with spaces, an entry with no letter or digit, and
+an entry that starts with `!` (use `flagWords` instead) fail the load.
+
+## Missing words
+
+Custom dictionary files (`dictionaries`) are not supported; list the words
+in `words`. A general technical term that the dictionaries lack can be
+proposed in an issue at `https://github.com/demaconsulting/TextLint/issues`.

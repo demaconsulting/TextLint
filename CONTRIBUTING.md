@@ -263,12 +263,22 @@ The built-in help (`textlint help`) is served from Markdown help cards in
 - **Deliberate misspellings.** The example documents contain misspellings and a made-up project word on purpose, so
   `.textlint.yaml` skips `TestData/HelpExamples` with an `enabled: false` override. A card that quotes such a
   word carries a full-line `# textlint:ignore <words>` comment in its front matter.
-- **Width.** A printed card may not be wider than 120 characters. Links print as full commands (`[[#name]]` as
-  about 50 characters) and `{{version}}` of a development build as about 46, so keep body lines near 75 characters
-  with at most one link each.
-- **Text.** Cards are linted and spell-checked like any Markdown file: no body line starting with `#`, no wide
-  tables, and every fenced block names its language. Do not write a real `disable` directive in a card, because it
-  would hide the rest of the card from the repository spell check.
+- **Write for the terminal.** Most readers see a card as plain text in a terminal, so follow *Write for the
+  Terminal* in the HelpCards guide ([writing-cards.md][helpcards-terminal]): no tables (write a list of
+  `- TERM: description` items, each on one logical line), backticks only where code must be told apart from prose,
+  no bold lead-ins, the real command in a short fenced `shell` block (`dotnet textlint` in the getting-started
+  walkthrough, which installs a local tool), card and example links only as parenthetical references such as
+  "(more in `[[configuration]]`)" and never inside backticks, upper-case placeholders such as `FILE` or `N`, and what
+  the topic does first, then the common usage, then the details.
+- **Width.** Printed as text with `--width 80`, a card may have no line wider than 80 characters outside its fenced
+  blocks, and no printed line may be wider than 120 characters. Text output rewraps paragraphs and list items after
+  the links are expanded, so do not wrap text by hand around links; only fenced blocks and code spans, which are never
+  split, can make a printed line too wide.
+- **Text.** Cards are linted and spell-checked like any Markdown file. The title is the only level-1 heading, so no
+  body line starts with `# `; use `##` sections, except the generated `## Examples`, `## Cards`, and `## See also`.
+  Every fenced block names its language. Do not write a real `disable` directive in a card, because it would hide
+  the rest of the card from the repository spell check. A card example that shows a GitHub Actions step never puts
+  `${{ }}` inside `run:`; it passes the value through `env:` and reads it as `"$NAME"` with `shell: bash`.
 
 Run `pwsh ./build.ps1 -Changed` after changing a card. The `HelpCommand` unit tests validate every card, with
 warnings treated as errors, and check its printed width; an integration test runs every command example against
@@ -383,3 +393,4 @@ Thank you for contributing to TextLint!
 [discussions]: https://github.com/demaconsulting/TextLint/discussions
 [issues]: https://github.com/demaconsulting/TextLint/issues
 [security]: https://github.com/demaconsulting/TextLint/blob/main/SECURITY.md
+[helpcards-terminal]: https://github.com/demaconsulting/HelpCards/blob/main/docs/user_guide/writing-cards.md#write-for-the-terminal

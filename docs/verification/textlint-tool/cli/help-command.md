@@ -17,6 +17,8 @@ N/A - standard test environment.
 - The help verb prints the topic index.
 - The shipped catalog passes validation with warnings treated as errors.
 - Every card prints in lines of at most 120 characters.
+- Every card printed as text at a width of 80 has no line wider than 80 characters outside its fenced
+  code blocks.
 
 #### Test Scenarios
 
@@ -34,3 +36,9 @@ every command example parses as a command line of the tool. This scenario is tes
 printed with its links and tokens expanded and a fixed, long prerelease version in place of the
 build's version; each exits with code 0 and has no line longer than 120 characters. This scenario
 is tested by `HelpCommand_TryRun_EveryCard_FitsMaximumLineWidth`.
+
+**HelpCommand_TryRun_EveryCardAtWidth80_ProseFitsTerminalWidth**: Every card of the shipped catalog
+is printed as text with `--width 80` and the same fixed, long prerelease version; each exits with
+code 0, and no line outside a fenced code block is longer than 80 characters; the code and its fence
+lines are not measured. This scenario is tested by
+`HelpCommand_TryRun_EveryCardAtWidth80_ProseFitsTerminalWidth`.
