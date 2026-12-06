@@ -52,7 +52,7 @@ internal static class HelpIndexAssert
     /// <param name="topic">The topic id.</param>
     public static void HasRow(string output, string topic)
     {
-        Assert.Matches($"(?m)^[ \\t]*{Regex.Escape(topic)}[ ]{{2,}}\\S", output);
+        Assert.Matches($"(?m)^[ \\t]*{Regex.Escape(topic)}[ \\t]{{2,}}\\S", output);
     }
 
     /// <summary>
