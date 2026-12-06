@@ -23,6 +23,7 @@ using DemaConsulting.HelpCards.Catalog;
 using DemaConsulting.HelpCards.Integration;
 using DemaConsulting.HelpCards.Testing;
 using DemaConsulting.TextLint.Tool.Cli;
+using DemaConsulting.TextLint.Tool.Tests.TestSupport;
 
 namespace DemaConsulting.TextLint.Tool.Tests.Cli;
 
@@ -63,14 +64,10 @@ public class HelpCommandTests
         // Act: run the help verb
         var answered = command.TryRun(["help"], out var exitCode);
 
-        // Assert: the command answered, succeeded, and listed every root topic under the command header
+        // Assert: the command answered, succeeded, and listed every root topic as a row under the index header
         Assert.True(answered);
         Assert.Equal(0, exitCode);
-        Assert.Contains($"{HelpCommand.ToolName} help <topic>", output.ToString());
-        foreach (var topic in HelpCommand.RootCardIds)
-        {
-            Assert.Contains(topic, output.ToString());
-        }
+        HelpIndexAssert.ListsEveryRootTopic(output.ToString());
     }
 
     /// <summary>
