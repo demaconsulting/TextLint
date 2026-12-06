@@ -257,7 +257,7 @@ carries the permission sentence of their license verbatim, and names the publish
 This scenario is tested by `TextLintTool_Package_Packed_ContainsThirdPartyNotices`.
 
 **TextLintTool_HelpTopics_HelpVerb_ListsTopics**: The `help` command is passed as the
-sole argument; the combined output lists every root topic with its command, contains no banner, and
+sole argument; the combined output lists every root topic under the command header, contains no banner, and
 the tool exits with code 0. This scenario is tested by
 `TextLintTool_HelpTopics_HelpVerb_ListsTopics`.
 
