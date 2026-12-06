@@ -1042,12 +1042,9 @@ public class IntegrationTests
             _dllPath,
             "help");
 
-        // Assert: every topic is listed with its command, without the banner
+        // Assert: every topic is listed as a row under the index header, without the banner
         Assert.Equal(0, exitCode);
-        foreach (var topic in HelpCommand.RootCardIds)
-        {
-            Assert.Contains($"{HelpCommand.ToolName} help {topic}", output);
-        }
+        HelpIndexAssert.ListsEveryRootTopic(output);
 
         Assert.DoesNotContain("Copyright", output);
     }
@@ -1100,7 +1097,8 @@ public class IntegrationTests
 
         // Assert: the search lists the getting-started topic, and the example holds the run step of the tool
         Assert.Equal(0, searchExitCode);
-        Assert.Contains($"{HelpCommand.ToolName} help getting-started", searchOutput);
+        HelpIndexAssert.HasHeader(searchOutput, "Help cards matching 'install'");
+        HelpIndexAssert.HasRow(searchOutput, "getting-started");
         Assert.Equal(0, exampleExitCode);
         Assert.Contains("actions/setup-dotnet@v4", exampleOutput);
         Assert.Contains($"run: dotnet {HelpCommand.ToolName}", exampleOutput);

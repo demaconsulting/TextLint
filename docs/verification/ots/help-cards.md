@@ -21,7 +21,8 @@ in the tool assembly. The package is not mocked anywhere in the tool tests.
 
 **Scenario**: The help verb is answered in-process from the embedded cards.
 
-**Expected**: Exit code 0, and the index lists the command of every topic.
+**Expected**: Exit code 0, and the index prints the `Help topics (textlint help <topic>):` header followed by
+one row (the topic id and its description) for every topic.
 
 **Requirement coverage**: `TextLint-OTS-HelpCards-Cli`.
 
@@ -29,7 +30,8 @@ in the tool assembly. The package is not mocked anywhere in the tool tests.
 
 **Scenario**: The built tool is run with the help verb.
 
-**Expected**: Exit code 0, and the output lists the command of every topic.
+**Expected**: Exit code 0, and the output prints the `Help topics (textlint help <topic>):` header followed by
+one row (the topic id and its description) for every topic.
 
 **Requirement coverage**: `TextLint-OTS-HelpCards-Cli`.
 
@@ -38,7 +40,8 @@ in the tool assembly. The package is not mocked anywhere in the tool tests.
 **Scenario**: The built tool is run with `help --search install`, and with
 `help getting-started --example ci-steps`.
 
-**Expected**: Both exit with code 0; the search lists the getting-started topic, and the example
+**Expected**: Both exit with code 0; the search prints its `Help cards matching` header and a row for the
+getting-started topic, and the example
 holds the `actions/setup-dotnet@v4` step and the run step of the tool.
 
 **Requirement coverage**: `TextLint-OTS-HelpCards-Cli`.

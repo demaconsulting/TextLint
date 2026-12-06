@@ -14,7 +14,7 @@ N/A - standard test environment.
 #### Acceptance Criteria
 
 - All unit tests pass with zero failures.
-- The help verb prints the topic index.
+- The help verb prints the topic index: a header and one row per root topic.
 - The shipped catalog passes validation with warnings treated as errors.
 - Every card prints in lines of at most 120 characters.
 - Every card printed as text at a width of 80 has no line wider than 80 characters outside its fenced
@@ -23,7 +23,8 @@ N/A - standard test environment.
 #### Test Scenarios
 
 **HelpCommand_TryRun_HelpVerb_PrintsTopicIndexAndReturnsZero**: `TryRun` is called with
-`["help"]`; it answers with exit code 0 and the output lists the command of every root topic.
+`["help"]`; it answers with exit code 0 and the output holds the `Help topics (textlint help <topic>):`
+header followed by one row (the topic id and its description) for every root topic.
 This scenario is tested by `HelpCommand_TryRun_HelpVerb_PrintsTopicIndexAndReturnsZero`.
 
 **HelpCommand_CreateOptions_ShippedCatalog_PassesValidation**: The catalog configuration from

@@ -113,6 +113,7 @@ tested by `Program_Run_WithShortHelpFlag_DisplaysUsage`.
 tested by `Program_Run_WithQuestionMarkFlag_DisplaysUsage`.
 
 **Program_Main_WithHelpVerb_PrintsHelpIndex**: `Program.Main` is invoked with `["help"]`, which
-is not an option; the captured console output contains the help topic index and no banner, and
+is not an option; the captured console output contains the help topic index (the header and a row for
+every root topic) and no banner, and
 the exit code is 0, confirming the help command is answered before the options are parsed. This
 scenario is tested by `Program_Main_WithHelpVerb_PrintsHelpIndex`.

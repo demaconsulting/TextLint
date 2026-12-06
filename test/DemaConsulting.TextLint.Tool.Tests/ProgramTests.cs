@@ -110,10 +110,11 @@ public class ProgramTests
             // Act: invoke Main with the help verb, which is not an option
             var result = Program.Main(["help"]);
 
-            // Assert: the topic index is printed without the banner, and the exit code is success
+            // Assert: the topic index (header and a row per topic) is printed without the banner, and the exit
+            // code is success
             var output = outWriter.ToString();
             Assert.Equal(0, result);
-            Assert.Contains($"{HelpCommand.ToolName} help {HelpCommand.RootCardIds[0]}", output);
+            HelpIndexAssert.ListsEveryRootTopic(output);
             Assert.DoesNotContain("Copyright", output);
         }
         finally
