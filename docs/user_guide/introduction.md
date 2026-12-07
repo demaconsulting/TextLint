@@ -202,7 +202,7 @@ Files that the settings disable with `enabled: false` are not read, not reported
 ### Exit Codes
 
 | Code | Meaning |
-| :--- | :--- |
+| :--- | :-------------------------------------------------------------------------------------------- |
 | `0` | Every selected file was checked and no issue was found; skipped binary files do not count. |
 | `1` | Anything else: issues found, a file that could not be checked, no file selected, or an error. |
 | `2` | A wrong `help` argument or an unknown help topic (see *Built-in Help*). |
@@ -470,7 +470,7 @@ overrides:
 ## Supported Keys
 
 | Key | Type | Default | Meaning |
-| :--- | :--- | :--- | :--- |
+| :-------------------- | :------------------ | :------- | :--------------------------------------------------------- |
 | `version` | text | none | Schema version; carried but not validated. |
 | `files` | ordered list | empty | Glob patterns that select the files; empty selects none. |
 | `ignorePaths` | list of patterns | empty | Glob patterns for files and directories to exclude. |
@@ -673,7 +673,7 @@ overrides:
 ## When to Use What
 
 | Need | Use |
-| :--- | :--- |
+| :--------------------------------------------------------------------- | :--------------------------------------- |
 | Never ours (vendored, generated, build output) | `ignorePaths`: a hard fence, the fastest |
 | What is permanently in scope | `files` with `!` |
 | Ours, skipped for a stated reason, can be toggled, can have exceptions | An override with `enabled: false` |
@@ -830,7 +830,7 @@ listing one is accepted and changes nothing; they exist so that a configuration 
 Nine apply only when listed:
 
 | Name | Text it hides |
-| :--- | :--- |
+| :----------------- | :--------------------------------------------------------------------------------- |
 | `HexValues` | `#` colors, `0x` numbers, and `\u` and `\x{}` escapes |
 | `PublicKey` | A `BEGIN PUBLIC KEY` block (also `RSA PUBLIC KEY`) up to its `END` |
 | `EscapeCharacters` | Backslash escapes such as `\n`, `\t`, `\x41`, and `\u0041` |
@@ -946,7 +946,7 @@ letters: a look-alike such as the long s (`ſ`), the dotless i (`ı`), the dotte
 use `textlint`.
 
 | Directive | Effect |
-| :--- | :--- |
+| :----------------------------------------- | :------------------------------------------------------------------ |
 | `textlint:disable` ... `textlint:enable` | Hides the text between them; with no `enable`, to the end of text |
 | `textlint:disable-line` | Hides the whole line, including text before the directive |
 | `textlint:disable-next-line` (or `-next`) | Hides the rest of its line and the next line |
@@ -1384,7 +1384,7 @@ Two rules of the English data are worth knowing:
 The following command-line options are supported:
 
 | Option | Description |
-| --- | --- |
+| ------------------------------------- | ------------------------------------------------------------------------ |
 | `[globs...]` | Files to check: paths or glob patterns, replacing the `files` setting |
 | `--config <file>` | Settings file (default: `.textlint.yaml` in the root directory) |
 | `--root <dir>` | Directory that patterns and the default settings file are relative to |

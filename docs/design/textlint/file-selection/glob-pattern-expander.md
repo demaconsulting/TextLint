@@ -59,7 +59,7 @@ or no remaining segment is an error. Because this runs after brace expansion, a 
 appears through an alternative is also rejected. Then:
 
 | Input | Output | Why |
-| :--- | :--- | :--- |
+| :-------------- | :-------------------------------------- | :---------------------------------------------- |
 | `node_modules` | `**/node_modules`, `**/node_modules/**` | A bare name is a file or directory at any depth |
 | `build/` | `**/build/**` | Directory only, at any depth |
 | `/README.md` | `README.md` | Anchored at the root |

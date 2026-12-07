@@ -16,7 +16,7 @@ no unit of its own, in the same way as `NamedPattern` belongs to `PatternCatalog
 added in later releases are source-compatible additions.
 
 | Property | Type | Default | Meaning |
-| :--- | :--- | :--- | :--- |
+| :-------------------- | :-------------------------------- | :------ | :--------------------------------------------- |
 | `Version` | `string?` | `null` | Schema version text; never validated. |
 | `Enabled` | `bool` | `true` | Whether files are checked; false checks none. |
 | `Files` | `IReadOnlyList<string>` | empty | Ordered include globs; empty selects nothing. |
@@ -64,7 +64,7 @@ It is its own type, and not a second `TextLintSettings`, because the defaults of
 "set to the default" indistinguishable, and an override must change only what it sets.
 
 | Property | Type | Default | Meaning |
-| :--- | :--- | :--- | :--- |
+| :-------------------- | :---------------------------- | :------ | :------------------------------------------------- |
 | `Filename` | `IReadOnlyList<string>` | empty | Ordered globs that select the files it applies to. |
 | `Words` | `IReadOnlyList<string>` | empty | Words added to the accepted words. |
 | `IgnoreWords` | `IReadOnlyList<string>` | empty | Words added to the words never reported. |
