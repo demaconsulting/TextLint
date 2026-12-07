@@ -33,7 +33,7 @@ only the loader creates them.
 The supported keys and the rule for each are:
 
 | Key | Accepted value | Absent or null |
-| :--- | :--- | :--- |
+| :-------------------- | :------------------------------------------------------------ | :-------------- |
 | `version` | Any scalar, carried as text | No version |
 | `enabled` | Unquoted `true` or `false` (lower, title, or upper case) | `true` |
 | `files` | An ordered list of text values, each a valid glob pattern | Empty list |

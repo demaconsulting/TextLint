@@ -45,7 +45,7 @@ Every English list file starts with comment lines that state its source, pinned 
 was generated. In priority order (a word is written only to the first file that has it):
 
 | File (in each of `en-common/`, `en-US/`, `en-GB/`) | Content |
-| --- | --- |
+| -------------------------------------------------- | ------- |
 | `common.txt`, `us.txt`, `gb.txt` | The SCOWL word lists, size 70, American and British (-ise) |
 | `hunspell.txt` | Forms generated from the SCOWL Hunspell en_US-large and en_GB-large dictionaries |
 | `cspell.txt` | The maintained cspell-dicts English lists (additional words, acronyms, shared, -ize, -ise) |
@@ -220,7 +220,7 @@ produced it. The technical lists come from the following cspell-dicts packages (
 after the table):
 
 | Lists | Source | Pinned to | License |
-| --- | --- | --- | --- |
+| ----- | ------ | --------- | ------- |
 | `technical/general/software-terms.txt` | `@cspell/dict-software-terms` (default-on lists) | 5.4.8 | MIT |
 | `technical/general/companies.txt` | `@cspell/dict-companies` | 3.2.13 | MIT |
 | `technical/general/filetypes.txt` | `@cspell/dict-filetypes` | 3.0.18 | MIT |
