@@ -527,6 +527,25 @@ tests:
                 - contains: "DemaConsulting.TextLint.Dictionaries.en-GB.tld"
                 - contains: "DemaConsulting.TextLint.Dictionaries.technical.tld"
 
+  # The package carries a CycloneDX 1.6 and an SPDX 2.3 SBOM, embedded during 'dotnet pack'. This is the
+  # OTS evidence of the SBOM generator for the library package; the tool package has the same test below.
+  - name: SbomMark_LibraryPackageSboms
+    description: "The library package carries a CycloneDX 1.6 and an SPDX 2.3 SBOM"
+    tags: [packages]
+    files:
+      - pattern: "packages/DemaConsulting.TextLint.*.nupkg"
+        count: 1
+        zip:
+          files:
+            - pattern: "_manifest/cyclonedx_1.6/manifest.cdx.json"
+              count: 1
+              text:
+                - contains: "CycloneDX"
+            - pattern: "_manifest/spdx_2.3/manifest.spdx.json"
+              count: 1
+              text:
+                - contains: "SPDX-2.3"
+
   # --- TOOL PACKAGE ---
   #
   # These tests assert the shape of the DemaConsulting.TextLint.Tool package, which bundles
@@ -555,6 +574,25 @@ tests:
                 - contains: "Grady Ward"
                 - contains: "Brian Kelk"
                 - contains: "Benjamin Titze"
+
+  # The tool package carries a CycloneDX 1.6 and an SPDX 2.3 SBOM, embedded during 'dotnet pack'. This is the
+  # OTS evidence of the SBOM generator for the tool package.
+  - name: SbomMark_ToolPackageSboms
+    description: "The tool package carries a CycloneDX 1.6 and an SPDX 2.3 SBOM"
+    tags: [tool-package]
+    files:
+      - pattern: "packages/DemaConsulting.TextLint.Tool.*.nupkg"
+        count: 1
+        zip:
+          files:
+            - pattern: "_manifest/cyclonedx_1.6/manifest.cdx.json"
+              count: 1
+              text:
+                - contains: "CycloneDX"
+            - pattern: "_manifest/spdx_2.3/manifest.spdx.json"
+              count: 1
+              text:
+                - contains: "SPDX-2.3"
 
   # --- LIBRARY PROJECT ---
   #

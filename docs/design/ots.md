@@ -36,6 +36,7 @@ OTS tools build, test, and document the repository but never ship. They are part
 - ReqStream (*reqstream.md*) — requirements traceability tool
 - ReviewMark (*reviewmark.md*) — file review enforcement tool
 - SarifMark (*sarifmark.md*) — SARIF report conversion tool
+- SbomMark (*sbommark.md*) — package SBOM generation and checking tool
 - SonarMark (*sonarmark.md*) — SonarCloud quality report tool
 - SonarScanner (*sonarscanner.md*) — SonarCloud static analysis scanner
 - SysML2Tools (*sysml2tools.md*) — architecture model validation and diagram rendering tool

@@ -137,7 +137,7 @@ belongs to the library (see `CommandLinePathResolver`), so every front-end reads
 - **Runtime**: YamlDotNet and Microsoft.Extensions.FileSystemGlobbing. Both are runtime package
   dependencies that flow to consumers of the package. See *OTS Software Integration Design* for how
   each is used.
-- **Build time**: SourceLink and the SBOM targets package (both private to the build), and the
+- **Build time**: SourceLink and the SBOM generator (both private to the build), and the
   .NET and Sonar analyzers. None of these flow to consumers of the package. The library's build also
   depends on the DictionaryBuilder system, which is built and run first; it is not shipped and does not
   flow to consumers.
