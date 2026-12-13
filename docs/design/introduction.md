@@ -58,8 +58,8 @@ OTS items:
 
 - **Runtime OTS items**: FileSystemGlobbing (Microsoft.Extensions.FileSystemGlobbing), HelpCards
   (DemaConsulting.HelpCards), TestResults (DemaConsulting.TestResults), and YamlDotNet: integration and usage design.
-- **OTS tools**: BuildMark, CanvasNet, FileAssert, LintMark, Pandoc, ReqStream, ReviewMark, SarifMark, SonarMark,
-  SonarScanner, SysML2Tools, VersionMark, WeasyPrint, xUnit, and YamlLint: integration and usage design.
+- **OTS tools**: BuildMark, CanvasNet, FileAssert, LintMark, Pandoc, ReqStream, ReviewMark, SarifMark, SbomMark,
+  SonarMark, SonarScanner, SysML2Tools, VersionMark, WeasyPrint, xUnit, and YamlLint: integration and usage design.
 
 The following topics are out of scope:
 

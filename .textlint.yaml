@@ -41,6 +41,7 @@ enableGlobDot: true
 words:
   - Dema
   - DEMA
+  - cyclonedx
   - demaconsulting
   - distinguishability
   - filesystemglobbing
@@ -55,6 +56,9 @@ words:
   - Sarif
   - sarif
   - SARIF
+  - sbommark
+  - sboms
+  - Sboms
   - Sensmetry
   - Setext
   - shopt
