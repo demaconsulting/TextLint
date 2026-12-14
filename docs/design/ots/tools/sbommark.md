@@ -25,8 +25,10 @@ vulnerability data.
 The MSBuild extension is a build-time package reference of both packable projects, the library and the
 tool (`PrivateAssets="all"`), so it never becomes a dependency of either package. The projects set no
 SBOM identity or supplier properties: the identity of each SBOM comes from the nuspec of the package,
-and its supplier defaults to the package authors. They set only `SbomMarkConformance` to `ntia-2021`,
-so that `dotnet pack` evaluates the same conformance profile as the CI gate. The tool project bundles
+and its supplier defaults to the package authors. They set `SbomMarkConformance` to `ntia-2021`,
+so that `dotnet pack` evaluates the same conformance profile as the CI gate, and list the reviewed license
+conclusions (`SbomMarkConclude`) of the third-party packages each one ships, so that each of them carries a
+concluded license in the SBOM. The tool project bundles
 the library, which is published as a package of the same release, so it lists the library in
 `SbomMarkPublishedProjects`; the library then keeps its package identity and the version of the release
 in the SBOM of the tool, and every shipped binary is recorded under the component that brought it. The
