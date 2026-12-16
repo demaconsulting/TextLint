@@ -58,8 +58,8 @@
 
   <!-- Runtime Dependencies -->
   <ItemGroup>
-    <PackageReference Include="DemaConsulting.HelpCards" Version="0.1.0" />
-    <PackageReference Include="DemaConsulting.TestResults" Version="1.10.0" />
+    <PackageReference Include="DemaConsulting.HelpCards" Version="0.1.1" />
+    <PackageReference Include="DemaConsulting.TestResults" Version="1.11.1" />
   </ItemGroup>
 
   <!-- Build Tool Dependencies -->
