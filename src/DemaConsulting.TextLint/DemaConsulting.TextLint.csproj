@@ -63,7 +63,7 @@
 
   <!-- Build Tool Dependencies -->
   <ItemGroup>
-    <PackageReference Include="DemaConsulting.SbomMark.MSBuild" Version="0.1.0-beta.4" PrivateAssets="all" />
+    <PackageReference Include="DemaConsulting.SbomMark.MSBuild" Version="0.1.3" PrivateAssets="all" />
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.403" PrivateAssets="All" />
   </ItemGroup>
 
@@ -146,9 +146,12 @@
     <EmbeddedResource Include="@(DictionaryBinary)" LogicalName="DemaConsulting.TextLint.Dictionaries.%(Filename)%(Extension)" Visible="false" />
 
     <!-- The builder is built first, but its assembly is not referenced by the library: the output item
-         gives the path of its built assembly without guessing where the build put it. -->
+         gives the path of its built assembly without guessing where the build put it. Private="false" keeps
+         the builder's program out of the output of the projects that reference the library: otherwise the
+         tool would copy it, and ship it in the tool package. -->
     <ProjectReference Include="..\DemaConsulting.TextLint.DictionaryBuilder\DemaConsulting.TextLint.DictionaryBuilder.csproj"
                       ReferenceOutputAssembly="false"
+                      Private="false"
                       OutputItemType="DictionaryBuilderAssembly" />
 
     <!-- The dictionary format source is owned by the builder and compiled into the library too, so the
