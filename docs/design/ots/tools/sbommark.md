@@ -44,3 +44,8 @@ informational step runs `dotnet sbommark check <package> --profile bsi-tr-03183-
 never fails the job. The build job also asserts, with FileAssert, that the library package and the tool
 package each contain both SBOMs, and stores the results as OTS evidence. Each invocation is a single
 process call with no persistent state.
+
+The tool project sets `SbomMarkDecorationFile` to `sbom-decoration.yaml`, which credits Simon Cropp as the
+supplier and manufacturer of the source-only Polyfill package, whose nuspec names only the package as its author,
+and records the upstream source repository and a description of the package. The library project does not
+reference Polyfill and sets no decoration file.
