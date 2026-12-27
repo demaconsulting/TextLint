@@ -7,7 +7,7 @@ write real settings files into a per-test temporary directory and load them thro
 then assert on the resulting `TextLintSettings` (with its `SettingsOverride` entries) or diagnostics, so
 `SettingsLoader` and
 `TextLintSettings` are exercised together. The subsystem's documented dependencies are real:
-YamlDotNet (an OTS item) parses the file, and the units the loader uses to validate values are real:
+SharpYaml (an OTS item) parses the file, and the units the loader uses to validate values are real:
 `GlobPatternExpander` and `OrderedGlobList` from the `FileSelection` subsystem validate patterns,
 `SpellingDictionary` from the
 `Dictionaries` subsystem validates the language, and `WordTokenizer` from the `TextScanning` subsystem

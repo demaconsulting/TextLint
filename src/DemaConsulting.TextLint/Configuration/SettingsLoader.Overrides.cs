@@ -20,7 +20,7 @@
 
 using DemaConsulting.TextLint.FileSelection;
 using DemaConsulting.TextLint.TextScanning;
-using YamlDotNet.RepresentationModel;
+using SharpYaml.Model;
 
 namespace DemaConsulting.TextLint.Configuration;
 
@@ -72,7 +72,7 @@ public static partial class SettingsLoader
     /// <param name="diagnostics">The list that receives any errors. Must not be null.</param>
     /// <returns>The valid overrides found, in order; meaningful only when no diagnostics were added.</returns>
     private static List<SettingsOverride> ReadOverrides(
-        YamlNode value,
+        YamlElement value,
         IReadOnlySet<string> topLevelNames,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics)
@@ -83,18 +83,18 @@ public static partial class SettingsLoader
             return overrides;
         }
 
-        if (value is not YamlSequenceNode sequence)
+        if (value is not YamlSequence sequence)
         {
-            diagnostics.Add(At($"Expected a list of overrides, each with a '{FilenameKey}'.", value.Start, sourceName));
+            diagnostics.Add(At($"Expected a list of overrides, each with a '{FilenameKey}'.", value, sourceName));
             return overrides;
         }
 
         // Read each override on its own so that a mistake in one does not hide the mistakes in the others
-        foreach (var item in sequence.Children)
+        foreach (var item in sequence)
         {
-            if (item is not YamlMappingNode mapping)
+            if (item is not YamlMapping mapping)
             {
-                diagnostics.Add(At($"Expected an override with a '{FilenameKey}'.", item.Start, sourceName));
+                diagnostics.Add(At($"Expected an override with a '{FilenameKey}'.", item, sourceName));
             }
             else if (TryReadOverride(mapping, topLevelNames, sourceName, diagnostics, out var settingsOverride))
             {
@@ -125,7 +125,7 @@ public static partial class SettingsLoader
     /// <param name="settingsOverride">The override when the method returns true.</param>
     /// <returns><see langword="true"/> when the override is complete and valid.</returns>
     private static bool TryReadOverride(
-        YamlMappingNode mapping,
+        YamlMapping mapping,
         IReadOnlySet<string> topLevelNames,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics,
@@ -136,19 +136,20 @@ public static partial class SettingsLoader
         allowedNames.UnionWith(CollectPatternNames(mapping));
 
         var diagnosticsBefore = diagnostics.Count;
-        var result = new SettingsOverride { SourceName = sourceName, Line = (int)mapping.Start.Line, Column = (int)mapping.Start.Column };
+        var start = StartOf(mapping);
+        var result = new SettingsOverride { SourceName = sourceName, Line = start.Line + 1, Column = start.Column + 1 };
         var hasFilename = false;
         var hasSetting = false;
         var hasOtherSetting = false;
-        YamlScalarNode? enabledKey = null;
+        YamlValue? enabledKey = null;
         var enabled = true;
 
-        foreach (var (key, value) in mapping.Children)
+        foreach (var (key, value) in EntriesOf(mapping))
         {
             // A key that is not plain text cannot name a setting
-            if (key is not YamlScalarNode { Value: { } name } keyScalar)
+            if (key is not YamlValue { Value: { } name } keyScalar)
             {
-                diagnostics.Add(At("Setting names must be text.", key.Start, sourceName));
+                diagnostics.Add(At("Setting names must be text.", key, sourceName));
                 continue;
             }
 
@@ -157,14 +158,14 @@ public static partial class SettingsLoader
             {
                 diagnostics.Add(At(
                     $"Overrides cannot change which files are selected; use the top-level '{name}' setting.",
-                    key.Start,
+                    key,
                     sourceName));
                 continue;
             }
 
             if (UnsupportedOverrideKeys.TryGetValue(name, out var reason))
             {
-                diagnostics.Add(At(reason, key.Start, sourceName));
+                diagnostics.Add(At(reason, key, sourceName));
                 continue;
             }
 
@@ -193,7 +194,7 @@ public static partial class SettingsLoader
                 }
                 else
                 {
-                    diagnostics.Add(At($"Expected true or false for '{EnabledKey}'.", value.Start, sourceName));
+                    diagnostics.Add(At($"Expected true or false for '{EnabledKey}'.", value, sourceName));
                 }
 
                 continue;
@@ -212,11 +213,11 @@ public static partial class SettingsLoader
         // The override as a whole: it needs files to apply to, something to change, and no contradiction
         if (!hasFilename)
         {
-            diagnostics.Add(At($"An override needs a '{FilenameKey}'.", mapping.Start, sourceName));
+            diagnostics.Add(At($"An override needs a '{FilenameKey}'.", mapping, sourceName));
         }
         else if (!hasSetting)
         {
-            diagnostics.Add(At("This override changes nothing: add settings, or remove it.", mapping.Start, sourceName));
+            diagnostics.Add(At("This override changes nothing: add settings, or remove it.", mapping, sourceName));
         }
 
         if (enabledKey is not null && !enabled && hasOtherSetting)
@@ -224,7 +225,7 @@ public static partial class SettingsLoader
             diagnostics.Add(At(
                 "This override skips its files, so its other settings have no effect; " +
                 $"remove them, or remove '{EnabledKey}: false' to apply them.",
-                enabledKey.Start,
+                enabledKey,
                 sourceName));
         }
 
@@ -251,8 +252,8 @@ public static partial class SettingsLoader
     /// </remarks>
     /// <param name="value">The value node. Must not be null.</param>
     /// <returns><see langword="true"/> when the value is null or an empty list.</returns>
-    private static bool IsEmptyFilename(YamlNode value) =>
-        IsNull(value) || value is YamlSequenceNode { Children.Count: 0 };
+    private static bool IsEmptyFilename(YamlElement value) =>
+        IsNull(value) || value is YamlSequence { Count: 0 };
 
     /// <summary>
     ///     Reads the <c>filename</c> of an override: one glob pattern or an ordered list of them.
@@ -267,18 +268,18 @@ public static partial class SettingsLoader
     /// <param name="sourceName">The name to report in diagnostics; may be null.</param>
     /// <param name="diagnostics">The list that receives any errors. Must not be null.</param>
     /// <returns>The valid patterns found, in order; meaningful only when no diagnostics were added.</returns>
-    private static List<string> ReadFilename(YamlNode value, string? sourceName, List<SettingsDiagnostic> diagnostics)
+    private static List<string> ReadFilename(YamlElement value, string? sourceName, List<SettingsDiagnostic> diagnostics)
     {
         // A single scalar is a list of one
-        if (value is YamlScalarNode scalar && !IsNull(value))
+        if (value is YamlValue scalar && !IsNull(value))
         {
-            return TryValidateOrderedPattern(scalar, isFirst: true, sourceName, diagnostics) ? [scalar.Value!] : [];
+            return TryValidateOrderedPattern(scalar, isFirst: true, sourceName, diagnostics) ? [scalar.Value] : [];
         }
 
         // A mapping cannot hold patterns; say what is expected rather than the more general list message
-        if (value is YamlMappingNode)
+        if (value is YamlMapping)
         {
-            diagnostics.Add(At($"Expected a glob or a list of globs for '{FilenameKey}'.", value.Start, sourceName));
+            diagnostics.Add(At($"Expected a glob or a list of globs for '{FilenameKey}'.", value, sourceName));
             return [];
         }
 
@@ -303,8 +304,8 @@ public static partial class SettingsLoader
     private static SettingsOverride ApplySetting(
         SettingsOverride result,
         string name,
-        YamlNode key,
-        YamlNode value,
+        YamlElement key,
+        YamlElement value,
         IReadOnlySet<string> allowedNames,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics)
@@ -338,7 +339,7 @@ public static partial class SettingsLoader
                     ? result with { IgnoreRandomStrings = ignoreRandom }
                     : result;
             default:
-                diagnostics.Add(At($"'{name}' is not a supported setting.", key.Start, sourceName));
+                diagnostics.Add(At($"'{name}' is not a supported setting.", key, sourceName));
                 return result;
         }
     }
@@ -357,7 +358,7 @@ public static partial class SettingsLoader
     /// <param name="number">The number when the method returns true.</param>
     /// <returns><see langword="true"/> when the value is a valid number; false for null or an error.</returns>
     private static bool TryReadCount(
-        YamlNode value,
+        YamlElement value,
         string key,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics,
@@ -374,7 +375,7 @@ public static partial class SettingsLoader
             return true;
         }
 
-        diagnostics.Add(At($"Expected a whole number of at least 1 for '{key}'.", value.Start, sourceName));
+        diagnostics.Add(At($"Expected a whole number of at least 1 for '{key}'.", value, sourceName));
         return false;
     }
 
@@ -392,7 +393,7 @@ public static partial class SettingsLoader
     /// <param name="result">The boolean when the method returns true.</param>
     /// <returns><see langword="true"/> when the value is a valid boolean; false for null or an error.</returns>
     private static bool TryReadSwitch(
-        YamlNode value,
+        YamlElement value,
         string key,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics,
@@ -409,7 +410,7 @@ public static partial class SettingsLoader
             return true;
         }
 
-        diagnostics.Add(At($"Expected true or false for '{key}'.", value.Start, sourceName));
+        diagnostics.Add(At($"Expected true or false for '{key}'.", value, sourceName));
         return false;
     }
 }

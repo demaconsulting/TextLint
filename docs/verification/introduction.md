@@ -63,7 +63,7 @@ This document covers the verification design for the following software items:
 **OTS items:**
 
 - **Runtime OTS items**: FileSystemGlobbing (glob pattern matching library), HelpCards (built-in help library of the
-  tool), TestResults (TRX and JUnit results writer of the tool), and YamlDotNet (YAML parsing library)
+  tool), TestResults (TRX and JUnit results writer of the tool), and SharpYaml (YAML parsing library)
 - **OTS tools**: BuildMark, CanvasNet, FileAssert, LintMark, PrintMark, ReqStream, ReviewMark, SarifMark, SbomMark,
   SonarMark, SonarScanner, SysML2Tools, VersionMark, xUnit, and YamlLint
 

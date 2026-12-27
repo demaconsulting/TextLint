@@ -79,7 +79,7 @@ matching of an override's `filename` patterns against a path, which it delegates
 ### Design
 
 `SettingsLoader` depends on `TextLintSettings` to build its
-result, on YamlDotNet to parse the file (see *YamlDotNet Integration Design*), and on four units of
+result, on SharpYaml to parse the file (see *SharpYaml Integration Design*), and on four units of
 other subsystems to validate values: the `GlobPatternExpander` and `OrderedGlobList` units of the `FileSelection`
 subsystem validate glob patterns (`OrderedGlobList` the ordered `files` and `filename` lists, `GlobPatternExpander`
 the `ignorePaths` list), the `SpellingDictionary` unit of the `Dictionaries` subsystem

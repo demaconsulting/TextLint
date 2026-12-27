@@ -8,6 +8,7 @@ package TextLint_SettingsLoader {
             sourceFiles = (
                 "src/DemaConsulting.TextLint/Configuration/SettingsLoader.cs",
                 "src/DemaConsulting.TextLint/Configuration/SettingsLoader.Overrides.cs",
+                "src/DemaConsulting.TextLint/Configuration/SettingsLoader.Yaml.cs",
                 "src/DemaConsulting.TextLint/Configuration/SettingsLoadResult.cs",
                 "src/DemaConsulting.TextLint/Configuration/SettingsDiagnostic.cs"
             );
@@ -18,12 +19,12 @@ package TextLint_SettingsLoader {
         }
     }
 
-    // The loader builds TextLintSettings, parses with YamlDotNet, and validates values with the
+    // The loader builds TextLintSettings, parses with SharpYaml, and validates values with the
     // glob pattern expander of the FileSelection subsystem, the language selection of the
     // Dictionaries subsystem, and the word tokenizer of the TextScanning subsystem (documented
     // subsystem dependencies). It checks the ordered file lists with the ordered glob list.
     dependency SettingsLoaderUsesTextLintSettings from SettingsLoader to TextLint::TextLintSettings;
-    dependency SettingsLoaderUsesYamlDotNet from SettingsLoader to OtsDependencies::YamlDotNet;
+    dependency SettingsLoaderUsesSharpYaml from SettingsLoader to OtsDependencies::SharpYaml;
     dependency SettingsLoaderUsesGlobPatternExpander from SettingsLoader to TextLint::GlobPatternExpander;
     dependency SettingsLoaderUsesOrderedGlobList from SettingsLoader to TextLint::OrderedGlobList;
     dependency SettingsLoaderUsesSpellingDictionary from SettingsLoader to TextLint::SpellingDictionary;

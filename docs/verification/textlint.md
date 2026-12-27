@@ -23,7 +23,7 @@ configuration checks are design-constraint guards that are not linked to a requi
 - **Assembly inspection**: tests in `TextLintTests.cs` load the compiled `DemaConsulting.TextLint`
   assembly by name and inspect its identity, metadata, target framework, trim-compatibility marker,
   and referenced assemblies through reflection. A further guard, not linked to a requirement,
-  confirms that no public signature exposes a type from YamlDotNet or
+  confirms that no public signature exposes a type from SharpYaml or
   Microsoft.Extensions.FileSystemGlobbing.
 - **End-to-end tests**: tests in `TextLintTests.cs` and `TextLintSpellCheckTests.cs` drive the public API as a
   consuming application would. They write real settings files and directory trees into a per-test temporary
@@ -31,7 +31,7 @@ configuration checks are design-constraint guards that are not linked to a requi
   `TextChecker` and files with `SpellChecker`, and assert on the loaded values, the diagnostics, the findings, and
   the selected paths. They cover the Configuration, FileSelection, Dictionaries, TextScanning, and SpellChecking
   subsystems together. The one test double is the recording directory used to prove
-  that excluded directories are never enumerated; everything else, including YamlDotNet and
+  that excluded directories are never enumerated; everything else, including SharpYaml and
   Microsoft.Extensions.FileSystemGlobbing, is real. The dictionary tests use the real embedded
   dictionaries, and the data test reads the repository word lists, which the test project copies beside
   the test assembly, to check every listed word, in its original, lower, and upper case, against the
@@ -187,7 +187,7 @@ tested by `TextLint_Package_Packed_ContainsLibraryAssemblies`.
 
 **TextLint_Package_Packed_HasPackageMetadata**: FileAssert inspects the nuspec inside the produced
 library package and finds the id `DemaConsulting.TextLint`, the author, the MIT license expression,
-the README and icon references, and the two runtime package dependencies (`YamlDotNet` and
+the README and icon references, and the two runtime package dependencies (`SharpYaml` and
 `Microsoft.Extensions.FileSystemGlobbing`), with `README.md` and `Icon.png` present in the package. This
 scenario is tested by `TextLint_Package_Packed_HasPackageMetadata`.
 
@@ -222,7 +222,7 @@ tested by `TextLint_Assembly_Loaded_DoesNotReferenceTool`.
 
 **TextLint_Assembly_Loaded_PublicApiExposesNoThirdPartyTypes**: Every public type, property, method
 parameter and return type, field, base type, and interface of the library is inspected, and none
-belongs to the YamlDotNet or Microsoft.Extensions.FileSystemGlobbing namespaces. This is a guard
+belongs to the SharpYaml or Microsoft.Extensions.FileSystemGlobbing namespaces. This is a guard
 that keeps package upgrades from breaking consumers and is not linked to a requirement. This
 scenario is tested by `TextLint_Assembly_Loaded_PublicApiExposesNoThirdPartyTypes`.
 

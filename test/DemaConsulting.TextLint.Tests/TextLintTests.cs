@@ -103,7 +103,7 @@ public partial class TextLintTests
     /// <summary>
     ///     The namespace prefixes of the third-party packages the library depends on.
     /// </summary>
-    private static readonly string[] ThirdPartyNamespaces = ["YamlDotNet", "Microsoft.Extensions.FileSystemGlobbing"];
+    private static readonly string[] ThirdPartyNamespaces = ["SharpYaml", "Microsoft.Extensions.FileSystemGlobbing"];
 
     /// <summary>
     ///     American spellings paired with their British -ise spellings, for words whose British spelling does not depend on the part of speech.

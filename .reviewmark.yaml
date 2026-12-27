@@ -155,6 +155,7 @@ reviews:
       - "docs/verification/textlint/configuration/settings-loader.md"
       - "src/DemaConsulting.TextLint/Configuration/SettingsLoader.cs"
       - "src/DemaConsulting.TextLint/Configuration/SettingsLoader.Overrides.cs"
+      - "src/DemaConsulting.TextLint/Configuration/SettingsLoader.Yaml.cs"
       - "src/DemaConsulting.TextLint/Configuration/SettingsLoadResult.cs"
       - "src/DemaConsulting.TextLint/Configuration/SettingsDiagnostic.cs"
       - "test/**/Configuration/SettingsLoaderTests.cs"
@@ -902,12 +903,12 @@ reviews:
       - "docs/design/ots/test-results.md"
       - "docs/verification/ots/test-results.md"
 
-  - id: OTS-YamlDotNet
-    title: Review that YamlDotNet Provides Required Functionality
+  - id: OTS-SharpYaml
+    title: Review that SharpYaml Provides Required Functionality
     paths:
-      - "docs/reqstream/ots/yamldotnet.yaml"
-      - "docs/design/ots/yamldotnet.md"
-      - "docs/verification/ots/yamldotnet.md"
+      - "docs/reqstream/ots/sharpyaml.yaml"
+      - "docs/design/ots/sharpyaml.md"
+      - "docs/verification/ots/sharpyaml.md"
 
   # OTS Items - tools (build, test, and document the repository; never ship)
   - id: OTS-BuildMark

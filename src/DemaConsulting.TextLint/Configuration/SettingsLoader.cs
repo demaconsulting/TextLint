@@ -22,8 +22,8 @@ using System.Globalization;
 using DemaConsulting.TextLint.Dictionaries;
 using DemaConsulting.TextLint.FileSelection;
 using DemaConsulting.TextLint.TextScanning;
-using YamlDotNet.Core;
-using YamlDotNet.RepresentationModel;
+using SharpYaml;
+using SharpYaml.Model;
 
 namespace DemaConsulting.TextLint.Configuration;
 
@@ -31,7 +31,7 @@ namespace DemaConsulting.TextLint.Configuration;
 ///     Loads <see cref="TextLintSettings"/> from a <c>.textlint.yaml</c> file.
 /// </summary>
 /// <remarks>
-///     Settings are read through YamlDotNet's node model and mapped by hand rather than
+///     Settings are read through SharpYaml's node model and mapped by hand rather than
 ///     deserialized by reflection, which keeps the library trim and Native AOT safe and gives every
 ///     node a source position for error messages. Content problems (an unreadable file, malformed
 ///     YAML, a value of the wrong type, an unsupported key, an invalid glob pattern, an unsupported
@@ -252,8 +252,9 @@ public static partial class SettingsLoader
     /// </summary>
     /// <remarks>
     ///     An empty or comment-only file has no document and yields default settings, which lets a
-    ///     new project start with an empty file. A syntax error is reported at the position where
-    ///     the parser failed. Side effects: appends to <paramref name="diagnostics"/>. Thread-safe.
+    ///     new project start with an empty file. A syntax error, a repeated key, a second document, and
+    ///     a document nested deeper or expanded further than the fixed limits are each reported at the
+    ///     position where the problem was found. Side effects: appends to <paramref name="diagnostics"/>. Thread-safe.
     /// </remarks>
     /// <param name="yaml">The settings text. Must not be null.</param>
     /// <param name="sourceName">The name to report in diagnostics; may be null.</param>
@@ -261,33 +262,26 @@ public static partial class SettingsLoader
     /// <returns>The mapped settings; meaningful only when no diagnostics were added.</returns>
     private static TextLintSettings ParseSettings(string yaml, string? sourceName, List<SettingsDiagnostic> diagnostics)
     {
-        // Parse the text into YamlDotNet's node model, converting a syntax error into a diagnostic
-        var stream = new YamlStream();
+        // Parse the text into SharpYaml's node model, converting a syntax error (or any other text that cannot be
+        // loaded safely) into a diagnostic
+        YamlElement? root;
         try
         {
-            using var reader = new StringReader(yaml);
-            stream.Load(reader);
+            root = LoadDocument(yaml);
         }
         catch (YamlException exception)
         {
-            diagnostics.Add(At(exception.Message, exception.Start, sourceName));
+            diagnostics.Add(At(Describe(exception), exception.Start, sourceName));
             return new TextLintSettings();
         }
 
-        // No document means defaults; more than one is ambiguous and rejected
-        if (stream.Documents.Count == 0)
+        // No document means defaults
+        if (root is null)
         {
             return new TextLintSettings();
         }
 
-        if (stream.Documents.Count > 1)
-        {
-            var second = stream.Documents[1].RootNode;
-            diagnostics.Add(At("Multiple YAML documents are not supported; use a single document.", second.Start, sourceName));
-            return new TextLintSettings();
-        }
-
-        return MapRoot(stream.Documents[0].RootNode, sourceName, diagnostics);
+        return MapRoot(root, sourceName, diagnostics);
     }
 
     /// <summary>
@@ -301,7 +295,7 @@ public static partial class SettingsLoader
     /// <param name="sourceName">The name to report in diagnostics; may be null.</param>
     /// <param name="diagnostics">The list that receives any errors. Must not be null.</param>
     /// <returns>The mapped settings; meaningful only when no diagnostics were added.</returns>
-    private static TextLintSettings MapRoot(YamlNode root, string? sourceName, List<SettingsDiagnostic> diagnostics)
+    private static TextLintSettings MapRoot(YamlElement root, string? sourceName, List<SettingsDiagnostic> diagnostics)
     {
         if (IsNull(root))
         {
@@ -309,9 +303,9 @@ public static partial class SettingsLoader
         }
 
         // The settings must be a mapping of keys to values
-        if (root is not YamlMappingNode mapping)
+        if (root is not YamlMapping mapping)
         {
-            diagnostics.Add(At("Expected a mapping of settings at the top level.", root.Start, sourceName));
+            diagnostics.Add(At("Expected a mapping of settings at the top level.", root, sourceName));
             return new TextLintSettings();
         }
 
@@ -319,7 +313,7 @@ public static partial class SettingsLoader
         // setting defines are collected first, because ignoreRegExpList may come before it and refers to them
         var patternNames = CollectPatternNames(mapping);
         var settings = new TextLintSettings();
-        foreach (var (key, value) in mapping.Children)
+        foreach (var (key, value) in EntriesOf(mapping))
         {
             settings = MapEntry(settings, key, value, patternNames, sourceName, diagnostics);
         }
@@ -337,21 +331,21 @@ public static partial class SettingsLoader
     /// </remarks>
     /// <param name="mapping">The top-level mapping. Must not be null.</param>
     /// <returns>The names as written, compared ignoring letter case; empty when there are none.</returns>
-    private static HashSet<string> CollectPatternNames(YamlMappingNode mapping)
+    private static HashSet<string> CollectPatternNames(YamlMapping mapping)
     {
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (key, value) in mapping.Children)
+        foreach (var (key, value) in mapping)
         {
-            if (key is not YamlScalarNode { Value: PatternsKey } || value is not YamlSequenceNode sequence)
+            if (key is not YamlValue { Value: PatternsKey } || value is not YamlSequence sequence)
             {
                 continue;
             }
 
-            foreach (var item in sequence.Children.OfType<YamlMappingNode>())
+            foreach (var item in sequence.OfType<YamlMapping>())
             {
-                foreach (var (itemKey, itemValue) in item.Children)
+                foreach (var (itemKey, itemValue) in item)
                 {
-                    if (itemKey is YamlScalarNode { Value: PatternNameKey } && itemValue is YamlScalarNode { Value: { } name })
+                    if (itemKey is YamlValue { Value: PatternNameKey } && itemValue is YamlValue { Value: { } name })
                     {
                         names.Add(name);
                     }
@@ -380,16 +374,16 @@ public static partial class SettingsLoader
     /// <returns>The settings with the entry applied, or unchanged when the entry is in error or null.</returns>
     private static TextLintSettings MapEntry(
         TextLintSettings settings,
-        YamlNode key,
-        YamlNode value,
+        YamlElement key,
+        YamlElement value,
         IReadOnlySet<string> patternNames,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics)
     {
         // A key that is not plain text cannot name a setting
-        if (key is not YamlScalarNode keyScalar)
+        if (key is not YamlValue keyScalar)
         {
-            diagnostics.Add(At("Setting names must be text.", key.Start, sourceName));
+            diagnostics.Add(At("Setting names must be text.", key, sourceName));
             return settings;
         }
 
@@ -430,7 +424,7 @@ public static partial class SettingsLoader
     /// <returns>The settings with the version applied, or unchanged when the value is null or in error.</returns>
     private static TextLintSettings MapVersion(
         TextLintSettings settings,
-        YamlNode value,
+        YamlElement value,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics)
     {
@@ -439,7 +433,7 @@ public static partial class SettingsLoader
             return settings;
         }
 
-        return value is YamlScalarNode scalar
+        return value is YamlValue scalar
             ? settings with { Version = scalar.Value }
             : Reject(settings, $"Expected a text value for '{VersionKey}'.", value, sourceName, diagnostics);
     }
@@ -459,7 +453,7 @@ public static partial class SettingsLoader
     /// <returns>The settings with the switch applied, or unchanged when the value is null or in error.</returns>
     private static TextLintSettings MapEnableGlobDot(
         TextLintSettings settings,
-        YamlNode value,
+        YamlElement value,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics)
     {
@@ -486,7 +480,7 @@ public static partial class SettingsLoader
     /// <returns>The settings with the switch applied, or unchanged when the value is null or in error.</returns>
     private static TextLintSettings MapEnabled(
         TextLintSettings settings,
-        YamlNode value,
+        YamlElement value,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics)
     {
@@ -513,7 +507,7 @@ public static partial class SettingsLoader
     /// <returns>The settings with the switch applied, or unchanged when the value is null or in error.</returns>
     private static TextLintSettings MapIgnoreRandomStrings(
         TextLintSettings settings,
-        YamlNode value,
+        YamlElement value,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics)
     {
@@ -538,10 +532,10 @@ public static partial class SettingsLoader
     /// <param name="value">The value node. Must not be null.</param>
     /// <param name="result">The boolean when the method returns true; otherwise false.</param>
     /// <returns><see langword="true"/> when the node is an unquoted true or false.</returns>
-    private static bool TryReadBoolean(YamlNode value, out bool result)
+    private static bool TryReadBoolean(YamlElement value, out bool result)
     {
         result = false;
-        if (value is not YamlScalarNode { Style: ScalarStyle.Plain, Value: { } text })
+        if (value is not YamlValue { Style: ScalarStyle.Plain, Value: { } text })
         {
             return false;
         }
@@ -571,7 +565,7 @@ public static partial class SettingsLoader
     /// <returns>The settings with the language applied, or unchanged when the value is null or in error.</returns>
     private static TextLintSettings MapLanguage(
         TextLintSettings settings,
-        YamlNode value,
+        YamlElement value,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics)
     {
@@ -599,15 +593,15 @@ public static partial class SettingsLoader
     /// <param name="language">The language text as written when the method returns true; otherwise null.</param>
     /// <returns><see langword="true"/> when the value names supported languages.</returns>
     private static bool TryReadLanguage(
-        YamlNode value,
+        YamlElement value,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics,
         out string? language)
     {
         language = null;
-        if (value is not YamlScalarNode { Value: { } text })
+        if (value is not YamlValue { Value: { } text })
         {
-            diagnostics.Add(At($"Expected a text value for '{LanguageKey}'.", value.Start, sourceName));
+            diagnostics.Add(At($"Expected a text value for '{LanguageKey}'.", value, sourceName));
             return false;
         }
 
@@ -622,7 +616,7 @@ public static partial class SettingsLoader
             // The framework appends the parameter name to the message, which means nothing in a settings file
             var message = exception.Message;
             var cut = message.IndexOf(ParameterSuffixMarker, StringComparison.Ordinal);
-            diagnostics.Add(At(cut >= 0 ? message[..cut] : message, value.Start, sourceName));
+            diagnostics.Add(At(cut >= 0 ? message[..cut] : message, value, sourceName));
             return false;
         }
     }
@@ -647,7 +641,7 @@ public static partial class SettingsLoader
     private static List<string> ReadWords(
         string key,
         bool allowSuggestions,
-        YamlNode value,
+        YamlElement value,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics) =>
         ReadList(value, sourceName, diagnostics, entry => TryValidateWord(key, allowSuggestions, entry, sourceName, diagnostics));
@@ -668,7 +662,7 @@ public static partial class SettingsLoader
     private static bool TryValidateWord(
         string key,
         bool allowSuggestions,
-        YamlScalarNode entry,
+        YamlValue entry,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics)
     {
@@ -677,7 +671,7 @@ public static partial class SettingsLoader
             return true;
         }
 
-        diagnostics.Add(At($"Cannot use the '{key}' entry '{entry.Value}': {problem}", entry.Start, sourceName));
+        diagnostics.Add(At($"Cannot use the '{key}' entry '{entry.Value}': {problem}", entry, sourceName));
         return false;
     }
 
@@ -695,7 +689,7 @@ public static partial class SettingsLoader
     /// <returns>The settings with the length applied, or unchanged when the value is null or in error.</returns>
     private static TextLintSettings MapMinWordLength(
         TextLintSettings settings,
-        YamlNode value,
+        YamlElement value,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics)
     {
@@ -722,7 +716,7 @@ public static partial class SettingsLoader
     /// <returns>The settings with the length applied, or unchanged when the value is null or in error.</returns>
     private static TextLintSettings MapMinRandomLength(
         TextLintSettings settings,
-        YamlNode value,
+        YamlElement value,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics)
     {
@@ -746,10 +740,10 @@ public static partial class SettingsLoader
     /// <param name="value">The value node. Must not be null.</param>
     /// <param name="number">The number when the method returns true; otherwise 0.</param>
     /// <returns><see langword="true"/> when the node is such a number.</returns>
-    private static bool TryReadWholeNumber(YamlNode value, out int number)
+    private static bool TryReadWholeNumber(YamlElement value, out int number)
     {
         number = 0;
-        return value is YamlScalarNode { Style: ScalarStyle.Plain, Value: { } text } &&
+        return value is YamlValue { Style: ScalarStyle.Plain, Value: { } text } &&
                int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out number) &&
                number >= 1;
     }
@@ -771,7 +765,7 @@ public static partial class SettingsLoader
     /// <returns>The settings with the size applied, or unchanged when the value is null or in error.</returns>
     private static TextLintSettings MapMaxFileSize(
         TextLintSettings settings,
-        YamlNode value,
+        YamlElement value,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics)
     {
@@ -780,7 +774,7 @@ public static partial class SettingsLoader
             return settings;
         }
 
-        if (value is YamlScalarNode { Value: { } text } && TryParseSize(text, out var bytes))
+        if (value is YamlValue { Value: { } text } && TryParseSize(text, out var bytes))
         {
             return settings with { MaxFileSize = bytes };
         }
@@ -847,7 +841,7 @@ public static partial class SettingsLoader
     /// <param name="sourceName">The name to report in diagnostics; may be null.</param>
     /// <param name="diagnostics">The list that receives any errors. Must not be null.</param>
     /// <returns>The valid patterns found, in order; meaningful only when no diagnostics were added.</returns>
-    private static List<string> ReadOrderedPatterns(YamlNode value, string? sourceName, List<SettingsDiagnostic> diagnostics) =>
+    private static List<string> ReadOrderedPatterns(YamlElement value, string? sourceName, List<SettingsDiagnostic> diagnostics) =>
         ReadList(value, sourceName, diagnostics, pattern => TryValidateOrderedPattern(pattern, IsFirstItem(value, pattern), sourceName, diagnostics));
 
     /// <summary>
@@ -862,7 +856,7 @@ public static partial class SettingsLoader
     /// <param name="sourceName">The name to report in diagnostics; may be null.</param>
     /// <param name="diagnostics">The list that receives any errors. Must not be null.</param>
     /// <returns>The valid patterns found, in order; meaningful only when no diagnostics were added.</returns>
-    private static List<string> ReadIgnorePaths(YamlNode value, string? sourceName, List<SettingsDiagnostic> diagnostics) =>
+    private static List<string> ReadIgnorePaths(YamlElement value, string? sourceName, List<SettingsDiagnostic> diagnostics) =>
         ReadList(value, sourceName, diagnostics, pattern => TryValidateIgnorePattern(pattern, sourceName, diagnostics));
 
     /// <summary>
@@ -875,8 +869,8 @@ public static partial class SettingsLoader
     /// <param name="list">The node holding the list; a node that is not a sequence has no first item. Must not be null.</param>
     /// <param name="item">The item to test. Must not be null.</param>
     /// <returns><see langword="true"/> when the item is the first of the list.</returns>
-    private static bool IsFirstItem(YamlNode list, YamlNode item) =>
-        list is YamlSequenceNode { Children.Count: > 0 } sequence && ReferenceEquals(sequence.Children[0], item);
+    private static bool IsFirstItem(YamlElement list, YamlElement item) =>
+        list is YamlSequence { Count: > 0 } sequence && ReferenceEquals(sequence[0], item);
 
     /// <summary>
     ///     Checks that a pattern of an ordered list is acceptable to the file selector.
@@ -891,19 +885,19 @@ public static partial class SettingsLoader
     /// <param name="diagnostics">The list that receives the error. Must not be null.</param>
     /// <returns><see langword="true"/> when the pattern is valid.</returns>
     private static bool TryValidateOrderedPattern(
-        YamlScalarNode pattern,
+        YamlValue pattern,
         bool isFirst,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics)
     {
         try
         {
-            OrderedGlobList.ValidateEntry(pattern.Value!, isFirst);
+            OrderedGlobList.ValidateEntry(pattern.Value, isFirst);
             return true;
         }
         catch (InvalidGlobPatternException exception)
         {
-            diagnostics.Add(At(exception.Message, pattern.Start, sourceName));
+            diagnostics.Add(At(exception.Message, pattern, sourceName));
             return false;
         }
     }
@@ -918,11 +912,11 @@ public static partial class SettingsLoader
     /// <param name="sourceName">The name to report in diagnostics; may be null.</param>
     /// <param name="diagnostics">The list that receives the error. Must not be null.</param>
     /// <returns><see langword="true"/> when the pattern is valid.</returns>
-    private static bool TryValidateIgnorePattern(YamlScalarNode pattern, string? sourceName, List<SettingsDiagnostic> diagnostics)
+    private static bool TryValidateIgnorePattern(YamlValue pattern, string? sourceName, List<SettingsDiagnostic> diagnostics)
     {
-        if (pattern.Value!.StartsWith('!'))
+        if (pattern.Value.StartsWith('!'))
         {
-            diagnostics.Add(At($"'{IgnorePathsKey}' cannot re-include files; narrow '{FilesKey}' instead.", pattern.Start, sourceName));
+            diagnostics.Add(At($"'{IgnorePathsKey}' cannot re-include files; narrow '{FilesKey}' instead.", pattern, sourceName));
             return false;
         }
 
@@ -946,10 +940,10 @@ public static partial class SettingsLoader
     /// </param>
     /// <returns>The accepted items in order; meaningful only when no diagnostics were added.</returns>
     private static List<string> ReadList(
-        YamlNode value,
+        YamlElement value,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics,
-        Func<YamlScalarNode, bool> accept)
+        Func<YamlValue, bool> accept)
     {
         var items = new List<string>();
         if (IsNull(value))
@@ -958,22 +952,22 @@ public static partial class SettingsLoader
         }
 
         // The value must be a sequence; a scalar or mapping is reported once at the value
-        if (value is not YamlSequenceNode sequence)
+        if (value is not YamlSequence sequence)
         {
-            diagnostics.Add(At("Expected a list of text values.", value.Start, sourceName));
+            diagnostics.Add(At("Expected a list of text values.", value, sourceName));
             return items;
         }
 
         // Check each item, reporting every bad item rather than stopping at the first
-        foreach (var item in sequence.Children)
+        foreach (var item in sequence)
         {
-            if (item is not YamlScalarNode scalar || IsNull(item))
+            if (item is not YamlValue scalar || IsNull(item))
             {
-                diagnostics.Add(At("Expected a text value in the list.", item.Start, sourceName));
+                diagnostics.Add(At("Expected a text value in the list.", item, sourceName));
             }
             else if (accept(scalar))
             {
-                items.Add(scalar.Value!);
+                items.Add(scalar.Value);
             }
         }
 
@@ -991,16 +985,16 @@ public static partial class SettingsLoader
     /// <param name="sourceName">The name to report in diagnostics; may be null.</param>
     /// <param name="diagnostics">The list that receives the error. Must not be null.</param>
     /// <returns><see langword="true"/> when the pattern is valid.</returns>
-    private static bool TryValidatePattern(YamlScalarNode pattern, string? sourceName, List<SettingsDiagnostic> diagnostics)
+    private static bool TryValidatePattern(YamlValue pattern, string? sourceName, List<SettingsDiagnostic> diagnostics)
     {
         try
         {
-            _ = GlobPatternExpander.Expand(pattern.Value!);
+            _ = GlobPatternExpander.Expand(pattern.Value);
             return true;
         }
         catch (InvalidGlobPatternException exception)
         {
-            diagnostics.Add(At(exception.Message, pattern.Start, sourceName));
+            diagnostics.Add(At(exception.Message, pattern, sourceName));
             return false;
         }
     }
@@ -1021,7 +1015,7 @@ public static partial class SettingsLoader
     /// <param name="diagnostics">The list that receives any errors. Must not be null.</param>
     /// <returns>The valid entries found, in order; meaningful only when no diagnostics were added.</returns>
     private static List<string> ReadIgnoreRegExpList(
-        YamlNode value,
+        YamlElement value,
         IReadOnlySet<string> patternNames,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics) =>
@@ -1041,12 +1035,12 @@ public static partial class SettingsLoader
     /// <param name="diagnostics">The list that receives the error. Must not be null.</param>
     /// <returns><see langword="true"/> when the entry is usable.</returns>
     private static bool TryValidateIgnoreEntry(
-        YamlScalarNode entry,
+        YamlValue entry,
         IReadOnlySet<string> patternNames,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics)
     {
-        var text = entry.Value!;
+        var text = entry.Value;
         var problem = PatternCatalog.IsNameShaped(text)
             ? PatternCatalog.CheckReference(text, patternNames)
             : TryParsePattern(text);
@@ -1056,7 +1050,7 @@ public static partial class SettingsLoader
             return true;
         }
 
-        diagnostics.Add(At($"Cannot use the '{IgnoreRegExpListKey}' entry '{text}': {problem}", entry.Start, sourceName));
+        diagnostics.Add(At($"Cannot use the '{IgnoreRegExpListKey}' entry '{text}': {problem}", entry, sourceName));
         return false;
     }
 
@@ -1097,7 +1091,7 @@ public static partial class SettingsLoader
     /// <param name="sourceName">The name to report in diagnostics; may be null.</param>
     /// <param name="diagnostics">The list that receives any errors. Must not be null.</param>
     /// <returns>The valid definitions found, in order; meaningful only when no diagnostics were added.</returns>
-    private static List<NamedPattern> ReadNamedPatterns(YamlNode value, string? sourceName, List<SettingsDiagnostic> diagnostics)
+    private static List<NamedPattern> ReadNamedPatterns(YamlElement value, string? sourceName, List<SettingsDiagnostic> diagnostics)
     {
         var definitions = new List<NamedPattern>();
         if (IsNull(value))
@@ -1105,19 +1099,19 @@ public static partial class SettingsLoader
             return definitions;
         }
 
-        if (value is not YamlSequenceNode sequence)
+        if (value is not YamlSequence sequence)
         {
-            diagnostics.Add(At($"Expected a list of patterns, each with a '{PatternNameKey}' and a '{PatternExpressionKey}'.", value.Start, sourceName));
+            diagnostics.Add(At($"Expected a list of patterns, each with a '{PatternNameKey}' and a '{PatternExpressionKey}'.", value, sourceName));
             return definitions;
         }
 
         // Read each definition, remembering the names used so far to find a repeated one
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var item in sequence.Children)
+        foreach (var item in sequence)
         {
-            if (item is not YamlMappingNode definition)
+            if (item is not YamlMapping definition)
             {
-                diagnostics.Add(At($"Expected a pattern with a '{PatternNameKey}' and a '{PatternExpressionKey}'.", item.Start, sourceName));
+                diagnostics.Add(At($"Expected a pattern with a '{PatternNameKey}' and a '{PatternExpressionKey}'.", item, sourceName));
             }
             else if (TryReadNamedPattern(definition, names, sourceName, diagnostics, out var pattern))
             {
@@ -1142,21 +1136,21 @@ public static partial class SettingsLoader
     /// <param name="pattern">The definition when the method returns true.</param>
     /// <returns><see langword="true"/> when the definition is complete and valid.</returns>
     private static bool TryReadNamedPattern(
-        YamlMappingNode definition,
+        YamlMapping definition,
         HashSet<string> names,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics,
         out NamedPattern pattern)
     {
         pattern = null!;
-        YamlNode? nameNode = null;
-        YamlNode? expressionNode = null;
+        YamlElement? nameNode = null;
+        YamlElement? expressionNode = null;
         var isValid = true;
 
         // Find the two keys, reporting any other key
-        foreach (var (key, member) in definition.Children)
+        foreach (var (key, member) in definition)
         {
-            switch ((key as YamlScalarNode)?.Value)
+            switch ((key as YamlValue)?.Value)
             {
                 case PatternNameKey:
                     nameNode = member;
@@ -1168,8 +1162,8 @@ public static partial class SettingsLoader
                     break;
                 default:
                     diagnostics.Add(At(
-                        $"'{(key as YamlScalarNode)?.Value}' is not a supported key of a pattern; use '{PatternNameKey}' and '{PatternExpressionKey}'.",
-                        key.Start,
+                        $"'{(key as YamlValue)?.Value}' is not a supported key of a pattern; use '{PatternNameKey}' and '{PatternExpressionKey}'.",
+                        key,
                         sourceName));
                     isValid = false;
                     break;
@@ -1179,13 +1173,13 @@ public static partial class SettingsLoader
         // Both keys are required, and each must be text
         if (nameNode is null)
         {
-            diagnostics.Add(At($"A pattern needs a '{PatternNameKey}'.", definition.Start, sourceName));
+            diagnostics.Add(At($"A pattern needs a '{PatternNameKey}'.", definition, sourceName));
             isValid = false;
         }
 
         if (expressionNode is null)
         {
-            diagnostics.Add(At($"A pattern needs a '{PatternExpressionKey}'.", definition.Start, sourceName));
+            diagnostics.Add(At($"A pattern needs a '{PatternExpressionKey}'.", definition, sourceName));
             isValid = false;
         }
 
@@ -1219,14 +1213,14 @@ public static partial class SettingsLoader
     /// <param name="diagnostics">The list that receives any errors. Must not be null.</param>
     /// <returns>The name; null when it cannot be used.</returns>
     private static string? ReadPatternName(
-        YamlNode node,
+        YamlElement node,
         HashSet<string> names,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics)
     {
-        if (node is not YamlScalarNode { Value: { } name } || IsNull(node))
+        if (node is not YamlValue { Value: { } name } || IsNull(node))
         {
-            diagnostics.Add(At($"Expected a text value for '{PatternNameKey}'.", node.Start, sourceName));
+            diagnostics.Add(At($"Expected a text value for '{PatternNameKey}'.", node, sourceName));
             return null;
         }
 
@@ -1236,7 +1230,7 @@ public static partial class SettingsLoader
             return name;
         }
 
-        diagnostics.Add(At($"Cannot use the pattern name '{name}': {problem}", node.Start, sourceName));
+        diagnostics.Add(At($"Cannot use the pattern name '{name}': {problem}", node, sourceName));
         return null;
     }
 
@@ -1254,24 +1248,24 @@ public static partial class SettingsLoader
     /// <param name="diagnostics">The list that receives any errors. Must not be null.</param>
     /// <returns>The expression as written; null when it cannot be used.</returns>
     private static string? ReadPatternExpression(
-        YamlNode node,
+        YamlElement node,
         string? name,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics)
     {
-        if (node is YamlSequenceNode)
+        if (node is YamlSequence)
         {
             diagnostics.Add(At(
                 $"A list of patterns is not supported for '{PatternExpressionKey}'; give each pattern its own name " +
                 $"and list the names in '{IgnoreRegExpListKey}'.",
-                node.Start,
+                node,
                 sourceName));
             return null;
         }
 
-        if (node is not YamlScalarNode { Value: { } expression } || IsNull(node))
+        if (node is not YamlValue { Value: { } expression } || IsNull(node))
         {
-            diagnostics.Add(At($"Expected a text value for '{PatternExpressionKey}'.", node.Start, sourceName));
+            diagnostics.Add(At($"Expected a text value for '{PatternExpressionKey}'.", node, sourceName));
             return null;
         }
 
@@ -1281,7 +1275,7 @@ public static partial class SettingsLoader
             return expression;
         }
 
-        diagnostics.Add(At($"Cannot use the pattern '{name ?? expression}' ('{expression}'): {problem}", node.Start, sourceName));
+        diagnostics.Add(At($"Cannot use the pattern '{name ?? expression}' ('{expression}'): {problem}", node, sourceName));
         return null;
     }
 
@@ -1300,11 +1294,11 @@ public static partial class SettingsLoader
     private static TextLintSettings Reject(
         TextLintSettings settings,
         string message,
-        YamlNode node,
+        YamlElement node,
         string? sourceName,
         List<SettingsDiagnostic> diagnostics)
     {
-        diagnostics.Add(At(message, node.Start, sourceName));
+        diagnostics.Add(At(message, node, sourceName));
         return settings;
     }
 
@@ -1317,19 +1311,35 @@ public static partial class SettingsLoader
     /// </remarks>
     /// <param name="node">The node to test. Must not be null.</param>
     /// <returns><see langword="true"/> when the node is an unquoted empty value, <c>~</c>, or <c>null</c>.</returns>
-    private static bool IsNull(YamlNode node) =>
-        node is YamlScalarNode { Style: ScalarStyle.Plain } scalar && (scalar.Value is null || NullSpellings.Contains(scalar.Value));
+    private static bool IsNull(YamlElement node) =>
+        node is YamlValue { Style: ScalarStyle.Plain } scalar && (scalar.Value is null || NullSpellings.Contains(scalar.Value));
+
+    /// <summary>
+    ///     Creates a diagnostic positioned at the start of a node.
+    /// </summary>
+    /// <remarks>
+    ///     SharpYaml counts lines and columns from zero, which is how a node's mark is read here; the diagnostic
+    ///     documents positions that count from one, so the conversion happens in this one place. A node that an
+    ///     alias produced keeps the position of the anchor it copies. Stateless and thread-safe.
+    /// </remarks>
+    /// <param name="message">The error message. Must not be null.</param>
+    /// <param name="node">The node whose start is the position of the problem. Must not be null.</param>
+    /// <param name="sourceName">The name to report in the diagnostic; may be null.</param>
+    /// <returns>The new diagnostic.</returns>
+    private static SettingsDiagnostic At(string message, YamlElement node, string? sourceName) =>
+        At(message, StartOf(node), sourceName);
 
     /// <summary>
     ///     Creates a diagnostic positioned at a YAML mark.
     /// </summary>
     /// <remarks>
-    ///     YamlDotNet marks are 1-based, which is what the diagnostic documents. Stateless and thread-safe.
+    ///     SharpYaml marks are zero-based, and the diagnostic documents one-based positions, so the mark is
+    ///     converted here. Stateless and thread-safe.
     /// </remarks>
     /// <param name="message">The error message. Must not be null.</param>
-    /// <param name="start">The position of the problem.</param>
+    /// <param name="start">The position of the problem, counting from zero.</param>
     /// <param name="sourceName">The name to report in the diagnostic; may be null.</param>
     /// <returns>The new diagnostic.</returns>
     private static SettingsDiagnostic At(string message, Mark start, string? sourceName) =>
-        new(message, sourceName, (int)start.Line, (int)start.Column);
+        new(message, sourceName, start.Line + 1, start.Column + 1);
 }

@@ -33,7 +33,7 @@ package TextLint {
         part spellChecking : SpellCheckingSubsystem;
 
         // Runtime OTS dependencies: both ship as package dependencies of the library.
-        part yamlDotNet : YamlDotNet;
+        part sharpYaml : SharpYaml;
         part fileSystemGlobbing : FileSystemGlobbing;
     }
 

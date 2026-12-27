@@ -43,6 +43,7 @@ sections:
                   - SettingsLoader_Parse_AllSupportedKeys_MapsEveryValue
                   - SettingsLoader_Parse_EmptyDocument_ReturnsDefaultSettings
                   - SettingsLoader_Parse_CommentOnlyDocument_ReturnsDefaultSettings
+                  - SettingsLoader_Parse_DocumentMarkerOnly_ReturnsDefaultSettings
                   - SettingsLoader_Parse_NullListValue_TreatedAsAbsent
                   - SettingsLoader_Parse_NumericVersion_MapsToText
                   - SettingsLoader_Parse_FlowAndBlockLists_BothMap
@@ -134,6 +135,7 @@ sections:
                   - SettingsLoader_Parse_RootNotMapping_ReportsError
                   - SettingsLoader_Parse_NonScalarKey_ReportsError
                   - SettingsLoader_Parse_MultipleDocuments_ReportsError
+                  - SettingsLoader_Parse_MultipleDocuments_ReportsStartOfSecondRoot
                   - SettingsLoader_Parse_MultipleTypeErrors_ReportsEveryError
                   - SettingsLoader_Parse_AnyError_ReturnsNoSettings
                   - SettingsLoader_Parse_LanguageNotText_ReportsErrorAtValue
@@ -154,6 +156,16 @@ sections:
                   - SettingsLoader_Parse_DuplicateKey_ReportsErrorAtDuplicate
                   - SettingsLoader_Parse_TabIndentation_ReportsError
                   - SettingsLoader_Parse_UnknownAlias_ReportsError
+                  - SettingsLoader_Parse_UnknownAlias_ReportsPositionOfAlias
+                  - SettingsLoader_Parse_AliasOfAnchorInEarlierDocument_ReportsError
+                  - SettingsLoader_Parse_SyntaxErrorInSecondDocument_ReportsSyntaxError
+                  - SettingsLoader_Parse_DuplicateKeyQuotedAndPlain_ReportsErrorAtDuplicate
+                  - SettingsLoader_Parse_DuplicateKeyInOverride_ReportsErrorAtDuplicate
+                  - SettingsLoader_Parse_SameKeyInDifferentMappings_IsNotADuplicate
+                  - SettingsLoader_Parse_AliasedValueInError_ReportsPositionOfAnchor
+                  - SettingsLoader_Parse_NestingBeyondLimit_ReportsError
+                  - SettingsLoader_Parse_NestingOneHundredThousandLevels_ReportsErrorWithoutOverflow
+                  - SettingsLoader_Parse_AliasExpansionBeyondLimit_ReportsError
 
               - id: TextLint-Configuration-SettingsLoader-UnsupportedKeys
                 title: >-
@@ -165,6 +177,7 @@ sections:
                   case-sensitive, because that is how the keys are defined.
                 tests:
                   - SettingsLoader_Parse_UnsupportedKey_ReportsErrorNamingKey
+                  - SettingsLoader_Parse_MergeKey_IsUnsupportedSetting
                   - SettingsLoader_Parse_UnsupportedKey_ReturnsNoSettings
                   - SettingsLoader_Parse_SeveralUnsupportedKeys_ReportsEach
                   - SettingsLoader_Parse_UnsupportedKeyWithNestedValue_ReportsSingleError

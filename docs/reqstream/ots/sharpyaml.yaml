@@ -1,0 +1,61 @@
+---
+# SharpYaml OTS Software Requirements
+#
+# Requirements for the SharpYaml functionality the library relies on to read .textlint.yaml: the node tree and
+# parsing events with their positions, and the nesting and alias limits that make an untrusted file safe to read.
+# SharpYaml is a runtime dependency with an exact version pin; its evidence is the library test suite that exercises it
+# (see the SharpYaml verification document).
+
+sections:
+  - title: OTS Software Requirements
+    sections:
+      - title: SharpYaml Requirements
+        requirements:
+          - id: TextLint-OTS-SharpYaml-ParseYaml
+            title: >-
+              SharpYaml shall parse YAML text into a node tree of mappings, sequences, and scalars that exposes the
+              text and style of each scalar, resolving anchors and aliases and keeping key and value pairs in
+              document order.
+            justification: |
+              The settings loader maps the YAML node tree onto settings by hand, without reflection. Flow and block
+              lists, quoted and unquoted scalars, and aliases must all be presented correctly for settings files
+              written in any common YAML style to load, and a value such as yes or 010 must stay the text that the
+              author wrote.
+            tags: [ots]
+            tests:
+              - SettingsLoader_Parse_AllSupportedKeys_MapsEveryValue
+              - SettingsLoader_Parse_FlowAndBlockLists_BothMap
+              - SettingsLoader_Parse_AnchorsAndAliases_AreResolved
+              - SettingsLoader_Parse_EnableGlobDotYes_ReportsError
+              - SettingsLoader_Parse_MergeKey_IsUnsupportedSetting
+
+          - id: TextLint-OTS-SharpYaml-SourcePositions
+            title: >-
+              SharpYaml shall report the start position of every node and of every syntax error, so that a one-based
+              line and column can be given for each.
+            justification: |
+              Configuration errors are reported with the file, line, and column of the problem. That is only possible
+              if the parser supplies the position of each node it produces and of the point where it failed.
+            tags: [ots]
+            tests:
+              - SettingsLoader_Parse_MalformedYaml_ReportsLineAndColumn
+              - SettingsLoader_Parse_FilesNotAList_ReportsErrorAtValue
+              - SettingsLoader_Parse_DuplicateKey_ReportsErrorAtDuplicate
+              - SettingsLoader_Parse_UnknownAlias_ReportsPositionOfAlias
+              - SettingsLoader_Parse_AliasedValueInError_ReportsPositionOfAnchor
+
+          - id: TextLint-OTS-SharpYaml-Limits
+            title: >-
+              SharpYaml shall refuse, with a failure that carries a reason and a position and without exhausting the
+              stack or memory, a text nested beyond the configured depth limit and a document whose aliases expand
+              to more nodes than the configured limit.
+            justification: |
+              A file nested a hundred thousand levels deep overflows the stack of the process, which ends it and
+              cannot be caught, and an alias bomb of a few hundred bytes expands to millions of nodes. The loader
+              reads files that it does not control, so both must be refused by the library as an ordinary error. The
+              limits are passed explicitly, never taken from the defaults of the library.
+            tags: [ots]
+            tests:
+              - SettingsLoader_Parse_NestingBeyondLimit_ReportsError
+              - SettingsLoader_Parse_NestingOneHundredThousandLevels_ReportsErrorWithoutOverflow
+              - SettingsLoader_Parse_AliasExpansionBeyondLimit_ReportsError

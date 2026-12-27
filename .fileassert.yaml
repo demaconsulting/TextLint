@@ -444,7 +444,7 @@ tests:
                 - contains: "<readme>README.md</readme>"
                 - contains: "<icon>Icon.png</icon>"
                 # The two runtime dependencies flow to consumers as package dependencies.
-                - contains: '<dependency id="YamlDotNet"'
+                - contains: '<dependency id="SharpYaml"'
                 - contains: '<dependency id="Microsoft.Extensions.FileSystemGlobbing"'
             - pattern: "README.md"
               min: 1

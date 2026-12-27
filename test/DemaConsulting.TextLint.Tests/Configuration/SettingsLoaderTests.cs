@@ -20,6 +20,7 @@
 
 // cspell:ignore colour kubectl nuget Urlz zorb quix
 
+using System.Globalization;
 using System.Text;
 using DemaConsulting.TextLint.Configuration;
 using DemaConsulting.TextLint.Tests.TestSupport;
@@ -30,7 +31,7 @@ namespace DemaConsulting.TextLint.Tests.Configuration;
 ///     Unit tests for the <see cref="SettingsLoader"/> class.
 /// </summary>
 /// <remarks>
-///     The loader is tested with real YamlDotNet parsing (an OTS item, not a test double), real
+///     The loader is tested with real SharpYaml parsing (an OTS item, not a test double), real
 ///     temporary files, and the real glob pattern expander, spelling dictionary selection, and word
 ///     tokenizer it depends on for validating patterns, languages, and word-list entries.
 /// </remarks>
@@ -608,6 +609,250 @@ public class SettingsLoaderTests
 
         // Assert: the error has a position
         Assert.NotNull(diagnostic.Line);
+    }
+
+    /// <summary>
+    ///     Test that an alias with no matching anchor is reported at the alias, counting from one.
+    /// </summary>
+    [Fact]
+    public void SettingsLoader_Parse_UnknownAlias_ReportsPositionOfAlias()
+    {
+        // Arrange: an alias on the third line that refers to an anchor that does not exist
+        const string yaml = "version: 0.2\nfiles:\n  - *missing\n";
+
+        // Act: parse the text
+        var diagnostic = ParseSingleError(yaml);
+
+        // Assert: the error is at the alias, counting lines and columns from one, and names the problem
+        Assert.Multiple(
+            () => Assert.Equal(3, diagnostic.Line),
+            () => Assert.Equal(5, diagnostic.Column),
+            () => Assert.Contains("unknown anchor", diagnostic.Message));
+    }
+
+    /// <summary>
+    ///     Test that an anchor does not carry over to a later document.
+    /// </summary>
+    [Fact]
+    public void SettingsLoader_Parse_AliasOfAnchorInEarlierDocument_ReportsError()
+    {
+        // Arrange: an anchor in the first document and an alias of it in the second
+        const string yaml = "words: &w [alpha]\n---\nignoreWords: *w\n";
+
+        // Act: parse the text
+        var diagnostic = ParseSingleError(yaml);
+
+        // Assert: the alias is unknown in its own document, and the error says so rather than that there are two documents
+        Assert.Multiple(
+            () => Assert.Equal(3, diagnostic.Line),
+            () => Assert.Contains("unknown anchor", diagnostic.Message));
+    }
+
+    /// <summary>
+    ///     Test that a syntax error in a later document is reported in preference to the second document.
+    /// </summary>
+    [Fact]
+    public void SettingsLoader_Parse_SyntaxErrorInSecondDocument_ReportsSyntaxError()
+    {
+        // Arrange: a second document with a flow list that is never closed
+        const string yaml = "version: 0.2\n---\nfiles: [\"a\", \n";
+
+        // Act: parse the text
+        var diagnostic = ParseSingleError(yaml);
+
+        // Assert: the syntax error is reported, not the second document
+        Assert.DoesNotContain("Multiple YAML documents", diagnostic.Message);
+    }
+
+    /// <summary>
+    ///     Test that the second document is reported at the start of its root node, even after a document marker.
+    /// </summary>
+    [Fact]
+    public void SettingsLoader_Parse_MultipleDocuments_ReportsStartOfSecondRoot()
+    {
+        // Arrange: a second document whose root starts on the fourth line, after comments
+        const string yaml = "version: 0.2\n---\n# a comment\nfiles: []\n";
+
+        // Act: parse the text
+        var diagnostic = ParseSingleError(yaml);
+
+        // Assert: the error is at the first key of the second document
+        Assert.Multiple(
+            () => Assert.Equal(4, diagnostic.Line),
+            () => Assert.Equal(1, diagnostic.Column),
+            () => Assert.Contains("Multiple YAML documents", diagnostic.Message));
+    }
+
+    /// <summary>
+    ///     Test that a key given twice with different quoting is a duplicate.
+    /// </summary>
+    [Fact]
+    public void SettingsLoader_Parse_DuplicateKeyQuotedAndPlain_ReportsErrorAtDuplicate()
+    {
+        // Arrange: the same key, once plain and once single-quoted
+        const string yaml = "files: []\n'files': []\n";
+
+        // Act: parse the text
+        var diagnostic = ParseSingleError(yaml);
+
+        // Assert: the error is at the second occurrence and says what is wrong
+        Assert.Multiple(
+            () => Assert.Equal(2, diagnostic.Line),
+            () => Assert.Equal(1, diagnostic.Column),
+            () => Assert.Contains("Duplicate key", diagnostic.Message));
+    }
+
+    /// <summary>
+    ///     Test that a key given twice inside a nested mapping is a duplicate.
+    /// </summary>
+    [Fact]
+    public void SettingsLoader_Parse_DuplicateKeyInOverride_ReportsErrorAtDuplicate()
+    {
+        // Arrange: an override that has the filename key twice
+        const string yaml = "overrides:\n  - filename: \"a\"\n    filename: \"b\"\n    words: [alpha]\n";
+
+        // Act: parse the text
+        var diagnostic = ParseSingleError(yaml);
+
+        // Assert: the error is at the second occurrence, found while the text is read, before any override is examined
+        Assert.Multiple(
+            () => Assert.Equal(3, diagnostic.Line),
+            () => Assert.Equal(5, diagnostic.Column),
+            () => Assert.Contains("Duplicate key", diagnostic.Message));
+    }
+
+    /// <summary>
+    ///     Test that the same key in different mappings is not a duplicate.
+    /// </summary>
+    [Fact]
+    public void SettingsLoader_Parse_SameKeyInDifferentMappings_IsNotADuplicate()
+    {
+        // Arrange: two overrides that both have the same keys, and a top-level key of the same name as an override key
+        const string yaml =
+            "words: [alpha]\n" +
+            "overrides:\n" +
+            "  - filename: \"a\"\n" +
+            "    words: [beta]\n" +
+            "  - filename: \"b\"\n" +
+            "    words: [gamma]\n";
+
+        // Act: parse the text
+        var result = SettingsLoader.Parse(yaml, Source);
+
+        // Assert: the file loads
+        Assert.True(result.Succeeded);
+    }
+
+    /// <summary>
+    ///     Test that a node produced by an alias is reported at the position of its anchor.
+    /// </summary>
+    [Fact]
+    public void SettingsLoader_Parse_AliasedValueInError_ReportsPositionOfAnchor()
+    {
+        // Arrange: a negated ignore pattern, used again through an alias
+        const string yaml = "ignorePaths: [&p '!a', *p]\n";
+
+        // Act: parse the text
+        var result = SettingsLoader.Parse(yaml, Source);
+
+        // Assert: both errors are at the anchor, because the alias stands for the same node
+        Assert.Multiple(
+            () => Assert.Equal(2, result.Diagnostics.Count),
+            () => Assert.Equal(result.Diagnostics[0].Line, result.Diagnostics[1].Line),
+            () => Assert.Equal(result.Diagnostics[0].Column, result.Diagnostics[1].Column));
+    }
+
+    /// <summary>
+    ///     Test that a merge key is an ordinary key, which is not a supported setting.
+    /// </summary>
+    [Fact]
+    public void SettingsLoader_Parse_MergeKey_IsUnsupportedSetting()
+    {
+        // Arrange: a merge key at the top level
+        const string yaml = "<<:\n  words: [alpha]\n";
+
+        // Act: parse the text
+        var diagnostic = ParseSingleError(yaml);
+
+        // Assert: the key is reported by name at its position
+        Assert.Multiple(
+            () => Assert.Equal("'<<' is not a supported setting.", diagnostic.Message),
+            () => Assert.Equal(1, diagnostic.Line),
+            () => Assert.Equal(1, diagnostic.Column));
+    }
+
+    /// <summary>
+    ///     Test that a document that holds only a marker is an empty configuration.
+    /// </summary>
+    [Fact]
+    public void SettingsLoader_Parse_DocumentMarkerOnly_ReturnsDefaultSettings()
+    {
+        // Arrange: a document start marker and nothing else
+        const string yaml = "---\n";
+
+        // Act: parse the text
+        var result = SettingsLoader.Parse(yaml, Source);
+
+        // Assert: the file loads with default settings
+        Assert.Multiple(
+            () => Assert.True(result.Succeeded),
+            () => Assert.Empty(result.Settings!.Files));
+    }
+
+    /// <summary>
+    ///     Test that a document nested beyond the fixed limit is reported, not allowed to exhaust the stack.
+    /// </summary>
+    [Fact]
+    public void SettingsLoader_Parse_NestingBeyondLimit_ReportsError()
+    {
+        // Arrange: a value nested 70 levels deep, beyond the fixed limit of 64
+        var yaml = "files: " + new string('[', 70) + new string(']', 70) + "\n";
+
+        // Act: parse the text
+        var diagnostic = ParseSingleError(yaml);
+
+        // Assert: the error is on the first line and names the limit
+        Assert.Multiple(
+            () => Assert.Equal(1, diagnostic.Line),
+            () => Assert.Contains("64", diagnostic.Message));
+    }
+
+    /// <summary>
+    ///     Test that a document nested far beyond the fixed limit fails cleanly.
+    /// </summary>
+    [Fact]
+    public void SettingsLoader_Parse_NestingOneHundredThousandLevels_ReportsErrorWithoutOverflow()
+    {
+        // Arrange: a value nested 100,000 levels deep, which would overflow the stack of a loader without a limit
+        const int depth = 100_000;
+        var yaml = "files: " + new string('[', depth) + new string(']', depth) + "\n";
+
+        // Act: parse the text
+        var diagnostic = ParseSingleError(yaml);
+
+        // Assert: the error is reported like any other
+        Assert.Equal(1, diagnostic.Line);
+    }
+
+    /// <summary>
+    ///     Test that a document whose aliases expand beyond the fixed limit is reported.
+    /// </summary>
+    [Fact]
+    public void SettingsLoader_Parse_AliasExpansionBeyondLimit_ReportsError()
+    {
+        // Arrange: seven levels of aliases that each repeat the level below ten times, which expand to ten million nodes
+        var builder = new StringBuilder("a0: &a0 [x, x, x, x, x, x, x, x, x, x]\n");
+        for (var level = 1; level <= 6; level++)
+        {
+            var below = string.Join(", ", Enumerable.Repeat($"*a{level - 1}", 10));
+            builder.Append(CultureInfo.InvariantCulture, $"a{level}: &a{level} [{below}]\n");
+        }
+
+        // Act: parse the text
+        var diagnostic = ParseSingleError(builder.ToString());
+
+        // Assert: the error names the limit of 100,000 nodes
+        Assert.Contains("100000", diagnostic.Message);
     }
 
     /// <summary>

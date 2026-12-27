@@ -29,7 +29,7 @@ The library is composed of five subsystems and consumes two OTS items:
   the word lists of the settings, `FileTextReader` turns a file into text, and `SpellChecker` selects the files
   of a directory, applies the settings' `enabled` and `overrides`, checks the files in parallel, and returns one
   deterministic result. See *SpellChecking Design*.
-- **YamlDotNet** (OTS) parses the settings file and **Microsoft.Extensions.FileSystemGlobbing**
+- **SharpYaml** (OTS) parses the settings file and **Microsoft.Extensions.FileSystemGlobbing**
   (OTS) matches glob patterns against the file system. See *OTS Software Integration Design*.
 
 The dependencies between the subsystems form a directed graph without cycles, and they are the reason for the
@@ -80,7 +80,7 @@ belongs to the library (see `CommandLinePathResolver`), so every front-end reads
   expression, third-party notices file, and source-link metadata, and ships `net10.0` and `net11.0`
   assemblies with XML documentation and a symbols package. Each assembly embeds the four dictionaries.
 - *Constraints*: The package contains no native assets and has exactly two runtime package
-  dependencies, YamlDotNet and Microsoft.Extensions.FileSystemGlobbing. The notices file, named
+  dependencies, SharpYaml and Microsoft.Extensions.FileSystemGlobbing. The notices file, named
   `THIRD-PARTY-NOTICES.txt`, is at the package root and reproduces the license notices of the
   third-party word lists that the assembly embeds.
 
@@ -103,7 +103,7 @@ belongs to the library (see `CommandLinePathResolver`), so every front-end reads
   `DemaConsulting.TextLint.TextScanning` namespace, `NamedPattern` (a name and a pattern of the `patterns` setting) and
   `InvalidPatternException` (thrown when settings built in code hold an unusable pattern); every other type of the
   `TextScanning` subsystem is internal.
-- *Constraints*: No public signature exposes a type from YamlDotNet or
+- *Constraints*: No public signature exposes a type from SharpYaml or
   Microsoft.Extensions.FileSystemGlobbing, so upgrading those packages can never break consumers.
   Every public type is trim and AOT safe.
 
@@ -134,7 +134,7 @@ belongs to the library (see `CommandLinePathResolver`), so every front-end reads
 
 ## Dependencies
 
-- **Runtime**: YamlDotNet and Microsoft.Extensions.FileSystemGlobbing. Both are runtime package
+- **Runtime**: SharpYaml and Microsoft.Extensions.FileSystemGlobbing. Both are runtime package
   dependencies that flow to consumers of the package. See *OTS Software Integration Design* for how
   each is used.
 - **Build time**: SourceLink and the SBOM generator (both private to the build), and the
@@ -162,7 +162,7 @@ Settings reach the rest of the library by one of two routes, and from there the 
 words up, and check text and files:
 
 1. **File route**: the caller passes the path of a `.textlint.yaml` file to `SettingsLoader`, which
-   reads it, parses it with YamlDotNet, maps the supported keys onto an immutable `TextLintSettings`,
+   reads it, parses it with SharpYaml, maps the supported keys onto an immutable `TextLintSettings`,
    and validates each glob pattern, the language, each word-list entry, each pattern and pattern name, the numbers,
    and each override.
    The outcome is a
@@ -213,7 +213,7 @@ and embeds the four resulting files in the assembly; see *Design Constraints*.
   library must stay trim and AOT safe. The library enables the trim, AOT, and single-file
   analyzers (`IsAotCompatible`) with warnings treated as errors, so reflection-dependent or
   otherwise AOT-unsafe code cannot be added without failing the build, and it reads YAML through
-  YamlDotNet's node model rather than its reflection-based serializer. The assembly is marked
+  SharpYaml's node tree rather than its reflection-based serializer. The assembly is marked
   trimmable. This is a design constraint rather than a requirement: a Native AOT consumer is not
   exercised by a published sample in this release, and Native AOT support for the tool is deferred
   until its startup cost has been measured.
