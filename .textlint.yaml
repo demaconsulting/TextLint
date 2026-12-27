@@ -54,6 +54,10 @@ words:
   - ncipollo
   - nestings
   - netstandard
+  - newpage
+  - nullglob
+  - pdfa
+  - printmark
   - Sarif
   - sarif
   - SARIF
@@ -73,6 +77,7 @@ words:
   - Trimmable
   - unidirectionality
   - venv
+  - Visio
   - yamldotnet
   - yamlfix
 
