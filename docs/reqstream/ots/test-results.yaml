@@ -14,7 +14,7 @@ sections:
           - id: TextLint-OTS-TestResults-Trx
             title: DemaConsulting.TestResults shall serialize a collection of test results to TRX format.
             justification: |
-              Self-validation results written with '--results <file>.trx' are consumed by ReqStream
+              Self-validation results written with `--results <file>.trx` are consumed by ReqStream
               and Microsoft test tooling as tool-qualification evidence, so the serializer must
               produce a valid TRX test run.
             tags: [ots]
@@ -24,7 +24,7 @@ sections:
           - id: TextLint-OTS-TestResults-JUnit
             title: DemaConsulting.TestResults shall serialize a collection of test results to JUnit XML format.
             justification: |
-              Self-validation results written with '--results <file>.xml' are consumed by CI systems
+              Self-validation results written with `--results <file>.xml` are consumed by CI systems
               outside the Microsoft ecosystem, so the serializer must produce a valid JUnit document.
             tags: [ots]
             tests:
