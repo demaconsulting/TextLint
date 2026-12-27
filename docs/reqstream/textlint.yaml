@@ -64,7 +64,7 @@ sections:
           - TextLint-Configuration-FileLoading
           - TextLint-Configuration-KeyMapping
           - TextLint-Configuration-PatternSettings
-          - TextLint-OTS-YamlDotNet-ParseYaml
+          - TextLint-OTS-SharpYaml-ParseYaml
         tests:
           - TextLint_Settings_CspellStyleConfigFile_LoadsConfiguredValues
           - TextLint_Settings_SpellingKeysConfigFile_LoadsConfiguredValues
@@ -92,7 +92,8 @@ sections:
           the message alone, including a file that is missing or cannot be read.
         children:
           - TextLint-Configuration-ErrorReporting
-          - TextLint-OTS-YamlDotNet-SourcePositions
+          - TextLint-OTS-SharpYaml-SourcePositions
+          - TextLint-OTS-SharpYaml-Limits
         tests:
           - TextLint_Settings_MalformedConfigFile_ReportsFileLineAndColumn
           - TextLint_Settings_WrongValueType_ReportsFileLineAndColumn

@@ -9,7 +9,7 @@ TextLint: the runtime dependencies of the `DemaConsulting.TextLint` library, the
 Each OTS item is verified according to its category:
 
 - **Runtime OTS items** ship with the library or the tool and are verified by transitive evidence from the test
-  suite of the system that uses them (YamlDotNet and Microsoft.Extensions.FileSystemGlobbing by the library's
+  suite of the system that uses them (SharpYaml and Microsoft.Extensions.FileSystemGlobbing by the library's
   tests, HelpCards and TestResults by the tool's tests), which exercise them for real, without test doubles
 - **OTS tools** never ship and are verified by the evidence they produce in CI: their own self-validation results
   (where the tool supports `--validate`), FileAssert assertions on the files they produce, or, for a test framework
@@ -22,7 +22,7 @@ Internal OTS design is out of scope; only integration and usage evidence is docu
 - FileSystemGlobbing (*filesystemglobbing.md*) — glob pattern matching library
 - HelpCards (*help-cards.md*) — built-in help library
 - TestResults (*test-results.md*) — TRX and JUnit results writer
-- YamlDotNet (*yamldotnet.md*) — YAML parsing library
+- SharpYaml (*sharpyaml.md*) — YAML parsing library
 
 ## OTS Tools
 

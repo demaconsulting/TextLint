@@ -4,7 +4,7 @@
 
 `SettingsLoader` is verified with unit tests in `SettingsLoaderTests.cs`. Tests of file loading write real
 files into a per-test temporary directory; tests of mapping and errors call the internal `Parse` method with
-YAML text so no file is needed. YamlDotNet is a real dependency (an OTS item with its own requirements, not a
+YAML text so no file is needed. SharpYaml is a real dependency (an OTS item with its own requirements, not a
 test double), and the unit's documented dependencies are real: `TextLintSettings`, `SettingsOverride`,
 `GlobPatternExpander`, `OrderedGlobList`, `SpellingDictionary`, `WordTokenizer`, and `PatternCatalog` (with
 `PatternParser`), which judges every pattern entry
@@ -32,7 +32,8 @@ test environment.
   up to the largest representable size.
 - Wrong types and shapes, a non-mapping root, more than one document, and every bad item are reported at their
   positions, all of them, and no settings are returned.
-- Syntax errors, duplicate keys, tab indentation, and unknown aliases are reported with a position.
+- Syntax errors, duplicate keys, tab indentation, unknown aliases, a document nested deeper than 64 levels, and aliases
+  that expand to more than 100,000 nodes are reported with a position.
 - Every unsupported key is reported by name at its position, case-sensitively, and no settings are returned.
 - Invalid patterns in `files` and `ignorePaths` are reported at the item, naming the pattern and the reason;
   valid brace and bare-name patterns are accepted.
@@ -154,6 +155,60 @@ This scenario is tested by `SettingsLoader_Parse_TabIndentation_ReportsError`.
 
 **SettingsLoader_Parse_UnknownAlias_ReportsError**: An alias with no matching anchor is an error with a
 position. This scenario is tested by `SettingsLoader_Parse_UnknownAlias_ReportsError`.
+
+**SettingsLoader_Parse_UnknownAlias_ReportsPositionOfAlias**: An alias with no matching anchor on line 3 is an error
+at line 3, column 5 (positions count from one) that says the anchor is unknown. This scenario is tested by
+`SettingsLoader_Parse_UnknownAlias_ReportsPositionOfAlias`.
+
+**SettingsLoader_Parse_AliasOfAnchorInEarlierDocument_ReportsError**: An alias in a second document of an anchor
+that only the first document defines is an unknown anchor at its own position, not a report of two documents. This
+scenario is tested by `SettingsLoader_Parse_AliasOfAnchorInEarlierDocument_ReportsError`.
+
+**SettingsLoader_Parse_SyntaxErrorInSecondDocument_ReportsSyntaxError**: A second document with a flow list that is
+never closed is reported as the syntax error, because the whole text is read before a second document is refused.
+This scenario is tested by `SettingsLoader_Parse_SyntaxErrorInSecondDocument_ReportsSyntaxError`.
+
+**SettingsLoader_Parse_MultipleDocuments_ReportsStartOfSecondRoot**: A second document that begins after a comment is
+reported at line 4, column 1, where its first key starts, and the message says that multiple documents are not
+supported. This scenario is tested by `SettingsLoader_Parse_MultipleDocuments_ReportsStartOfSecondRoot`.
+
+**SettingsLoader_Parse_DuplicateKeyQuotedAndPlain_ReportsErrorAtDuplicate**: A key given once plain and once quoted is
+a duplicate at line 2, column 1 of the second. This scenario is tested by
+`SettingsLoader_Parse_DuplicateKeyQuotedAndPlain_ReportsErrorAtDuplicate`.
+
+**SettingsLoader_Parse_DuplicateKeyThroughAlias_ReportsErrorAtDuplicate**: A key with an anchor, given again as an
+alias on the next line, is a duplicate at line 2, column 1. This scenario is tested by
+`SettingsLoader_Parse_DuplicateKeyThroughAlias_ReportsErrorAtDuplicate`.
+
+**SettingsLoader_Parse_DuplicateKeyInOverride_ReportsErrorAtDuplicate**: A key given twice inside an override is a
+duplicate at the second occurrence. This scenario is tested by
+`SettingsLoader_Parse_DuplicateKeyInOverride_ReportsErrorAtDuplicate`.
+
+**SettingsLoader_Parse_SameKeyInDifferentMappings_IsNotADuplicate**: The same keys in two overrides and at the top
+level are not duplicates, and the file loads. This scenario is tested by
+`SettingsLoader_Parse_SameKeyInDifferentMappings_IsNotADuplicate`.
+
+**SettingsLoader_Parse_AliasedValueInError_ReportsPositionOfAnchor**: A negated ignore pattern used twice, once
+through an alias, gives two errors at the same line and column, the position of the anchor. This scenario is tested
+by `SettingsLoader_Parse_AliasedValueInError_ReportsPositionOfAnchor`.
+
+**SettingsLoader_Parse_NestingBeyondLimit_ReportsError**: A value nested 70 levels deep is one error on its line
+that names the limit of 64. This scenario is tested by `SettingsLoader_Parse_NestingBeyondLimit_ReportsError`.
+
+**SettingsLoader_Parse_NestingOneHundredThousandLevels_ReportsErrorWithoutOverflow**: A value nested 100,000 levels
+deep is reported as an error and the process survives. This scenario is tested by
+`SettingsLoader_Parse_NestingOneHundredThousandLevels_ReportsErrorWithoutOverflow`.
+
+**SettingsLoader_Parse_AliasExpansionBeyondLimit_ReportsError**: Seven levels of aliases that each repeat the level
+below ten times are one error that names the limit of 100,000 nodes. This scenario is tested by
+`SettingsLoader_Parse_AliasExpansionBeyondLimit_ReportsError`.
+
+**SettingsLoader_Parse_MergeKey_IsUnsupportedSetting**: A top-level `<<` key is an ordinary key, reported by name as
+an unsupported setting at line 1, column 1. This scenario is tested by
+`SettingsLoader_Parse_MergeKey_IsUnsupportedSetting`.
+
+**SettingsLoader_Parse_DocumentMarkerOnly_ReturnsDefaultSettings**: A text that holds only a document marker loads
+with default settings. This scenario is tested by `SettingsLoader_Parse_DocumentMarkerOnly_ReturnsDefaultSettings`.
 
 **SettingsLoader_Parse_UnsupportedKey_ReportsErrorNamingKey**: A `caseSensitive` key on line 2 is the single
 error `'caseSensitive' is not a supported setting.` at line 2 column 1. This scenario is tested by

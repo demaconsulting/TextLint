@@ -57,7 +57,7 @@ Local items:
 OTS items:
 
 - **Runtime OTS items**: FileSystemGlobbing (Microsoft.Extensions.FileSystemGlobbing), HelpCards
-  (DemaConsulting.HelpCards), TestResults (DemaConsulting.TestResults), and YamlDotNet: integration and usage design.
+  (DemaConsulting.HelpCards), TestResults (DemaConsulting.TestResults), and SharpYaml: integration and usage design.
 - **OTS tools**: BuildMark, CanvasNet, FileAssert, LintMark, PrintMark, ReqStream, ReviewMark, SarifMark, SbomMark,
   SonarMark, SonarScanner, SysML2Tools, VersionMark, xUnit, and YamlLint: integration and usage design.
 
@@ -71,7 +71,7 @@ The following topics are out of scope:
 The software structure is modeled in SysML2 under `docs/sysml2/` and rendered to the diagram below by SysML2Tools as
 part of the build pipeline. AI agents should query the SysML2 model directly (see the `sysml2tools-query` skill) rather
 than parsing this diagram or the prose elsewhere in this document. The model captures the shipped systems' runtime
-composition: the local items of the library and the tool, the runtime OTS items the library depends on (YamlDotNet and
+composition: the local items of the library and the tool, the runtime OTS items the library depends on (SharpYaml and
 Microsoft.Extensions.FileSystemGlobbing), the runtime OTS items the tool depends on (HelpCards and TestResults), and
 also the build-time DictionaryBuilder system, which is not shipped but produces data that ships. The OTS tools listed in
 Scope above build, test, and document the repository but never ship; they are parts of the `Toolchain` in

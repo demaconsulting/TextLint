@@ -19,7 +19,7 @@ Runtime OTS items ship with the library or the tool. They are parts of the syste
 - FileSystemGlobbing (*filesystemglobbing.md*) — glob pattern matching library, a package reference of the library
 - HelpCards (*help-cards.md*) — built-in help library, a package reference of the tool
 - TestResults (*test-results.md*) — TRX and JUnit results writer, a package reference of the tool
-- YamlDotNet (*yamldotnet.md*) — YAML parsing library, a package reference of the library
+- SharpYaml (*sharpyaml.md*) — YAML parsing library, a package reference of the library
 
 ## OTS Tools
 

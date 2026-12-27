@@ -4,13 +4,13 @@ package OtsDependencies {
     // Runtime OTS (off-the-shelf) dependencies of the TextLint library and the textlint tool. They ship as
     // package dependencies, so they are modeled here; the build, test, and documentation tools are in tools.sysml.
 
-    part def YamlDotNet {
+    part def SharpYaml {
         doc /* YAML parsing library; its node model with source positions is used to read .textlint.yaml. */
 
         metadata info : SoftwareInfo {
-            designFiles = ("docs/design/ots/yamldotnet.md");
-            verificationFiles = ("docs/verification/ots/yamldotnet.md");
-            requirementFiles = ("docs/reqstream/ots/yamldotnet.yaml");
+            designFiles = ("docs/design/ots/sharpyaml.md");
+            verificationFiles = ("docs/verification/ots/sharpyaml.md");
+            requirementFiles = ("docs/reqstream/ots/sharpyaml.yaml");
         }
     }
 

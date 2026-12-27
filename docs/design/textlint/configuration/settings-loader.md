@@ -12,9 +12,9 @@ supporting result types it returns, which have no unit of their own: `SettingsLo
 
 #### Data Model
 
-`SettingsLoader` is a static partial class with no state. Its implementation is split over two source files:
-`SettingsLoader.cs` reads the file and the top-level settings, and `SettingsLoader.Overrides.cs` reads the
-`overrides` setting. Both are one unit.
+`SettingsLoader` is a static partial class with no state. Its implementation is split over three source files:
+`SettingsLoader.cs` reads the file and the top-level settings, `SettingsLoader.Overrides.cs` reads the
+`overrides` setting, and `SettingsLoader.Yaml.cs` loads the text into SharpYaml's node tree. All three are one unit.
 
 **SettingsLoadResult** is the outcome of a load. `Settings` is non-null exactly when `Diagnostics`
 is empty (the constructor discards the settings when there are errors, which enforces the invariant
@@ -69,13 +69,30 @@ and the path to `Parse`.
 of loading is testable without files and so the public surface stays minimal; a public text overload
 would be a further feature with its own requirement.
 
-Steps: (1) load the text with YamlDotNet into its node model, converting a syntax error into one
-diagnostic at the position the parser reports (a syntax error stops parsing, so it is the only
-diagnostic); (2) no document, as for an empty or comment-only file, yields default settings; more
-than one document yields an error at the start of the second; (3) a null root yields defaults and a
+Steps: (1) load the text with SharpYaml into its node tree (see `LoadDocument` below), converting a failure into
+one diagnostic at the position SharpYaml reports, with its reason as the message (a failure stops loading, so it is
+the only diagnostic); (2) no document, as for an empty or comment-only file, yields default settings (more
+than one document is a failure of step 1, at the start of the root node of the second); (3) a null root yields
+defaults and a
 root that is not a mapping yields an error at the root; (4) collect the names that the `patterns` key defines (see
 `CollectPatternNames` below); (5) for each key and value of the root mapping,
 in document order, apply the rule in the table above.
+
+**LoadDocument** (private, in `SettingsLoader.Yaml.cs`): Loads the text into SharpYaml's node tree (`YamlElement`) with
+`YamlSerializer.Deserialize<YamlElement>` and explicit options: the YAML 1.2 Core schema, a nesting limit of 64 levels,
+and a limit of 100,000 nodes on alias expansion. The nesting limit protects against a stack overflow, which ends the
+process and cannot be caught; the alias limit protects against an alias bomb. The unbounded model loader
+(`YamlStream.Load`) is never used, and the text is always given as a string. Because the deserializer reads only the
+first document and accepts a repeated key, `CheckEvents` first reads the whole text as parsing events (no tree is built,
+and the same nesting limit applies). It fails, in the order of the text, for a syntax error, an alias of an anchor that
+its own document did not define earlier, a key that a mapping holds twice (compared by text, so `a` and `'a'` repeat
+each other, and an alias of a scalar key repeats it), and, once the rest of the text has been read, a second document.
+Every failure is a `YamlException` with the position of the problem, which `Describe` turns into its reason and `At`
+into a 1-based line and column.
+
+**At** (private): Creates a diagnostic at a node or at a mark. SharpYaml counts lines and columns from zero, so
+`At` is the one place where they are converted to the 1-based positions that diagnostics document. A node that
+an alias produced keeps the position of the anchor it copies.
 
 **CollectPatternNames** (private): Collects the names that the `patterns` setting defines, without reporting any
 problem. It runs before the keys are applied because `ignoreRegExpList` may come before `patterns` in the file and
@@ -208,8 +225,9 @@ the mapping is a sequence of small pure steps rather than mutation of a builder.
 
 #### Error Handling
 
-Content problems are converted to diagnostics and never thrown: YamlDotNet exceptions for syntax
-errors (including duplicate keys, bad indentation, and unknown aliases), input/output and access
+Content problems are converted to diagnostics and never thrown: SharpYaml exceptions for syntax
+errors (including bad indentation and unknown aliases) and the failures that the loader raises itself for
+a repeated key, a second document, and a document nested or expanded beyond the fixed limits, input/output and access
 failures when reading the file, wrong types or shapes, unsupported keys, invalid glob patterns, an
 unsupported language, an unusable word-list entry, an invalid minimum word length or file size, an unusable
 `ignoreRegExpList` entry or `patterns` definition, an invalid `ignoreRandomStrings`, `minRandomLength`, or `enabled`,
@@ -225,9 +243,9 @@ performed; the caller decides how to present diagnostics. The loader is stateles
 
 #### Dependencies
 
-- **YamlDotNet** - parses the text into a node model with source positions. Only the node model is used,
-  never the reflection-based serializer, which keeps the library trim and AOT safe. No YamlDotNet type
-  appears in any public signature. See *YamlDotNet Integration Design*.
+- **SharpYaml** - parses the text into a node tree with source positions. Only the bounded node tree is used,
+  never the reflection-based serializer, which keeps the library trim and AOT safe. No SharpYaml type
+  appears in any public signature. See *SharpYaml Integration Design*.
 - **TextLintSettings** - the value that is built.
 - **GlobPatternExpander** (FileSelection subsystem) - validates the `ignorePaths` patterns at load time. This is a
   documented dependency of the Configuration subsystem on the FileSelection subsystem.

@@ -62,7 +62,7 @@ parts:
       - ots/filesystemglobbing.md
       - ots/help-cards.md
       - ots/test-results.md
-      - ots/yamldotnet.md
+      - ots/sharpyaml.md
       - ots/tools/buildmark.md
       - ots/tools/canvasnet.md
       - ots/tools/fileassert.md
