@@ -160,6 +160,7 @@ sections:
                   - SettingsLoader_Parse_AliasOfAnchorInEarlierDocument_ReportsError
                   - SettingsLoader_Parse_SyntaxErrorInSecondDocument_ReportsSyntaxError
                   - SettingsLoader_Parse_DuplicateKeyQuotedAndPlain_ReportsErrorAtDuplicate
+                  - SettingsLoader_Parse_DuplicateKeyThroughAlias_ReportsErrorAtDuplicate
                   - SettingsLoader_Parse_DuplicateKeyInOverride_ReportsErrorAtDuplicate
                   - SettingsLoader_Parse_SameKeyInDifferentMappings_IsNotADuplicate
                   - SettingsLoader_Parse_AliasedValueInError_ReportsPositionOfAnchor

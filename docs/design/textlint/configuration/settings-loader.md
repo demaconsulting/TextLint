@@ -78,17 +78,17 @@ root that is not a mapping yields an error at the root; (4) collect the names th
 `CollectPatternNames` below); (5) for each key and value of the root mapping,
 in document order, apply the rule in the table above.
 
-**LoadDocument** (private, in `SettingsLoader.Yaml.cs`): Loads the text into SharpYaml's node tree
-(`YamlElement`) with `YamlSerializer.Deserialize<YamlElement>` and explicit options: the YAML 1.2 Core schema, a
-nesting limit of 64 levels, and a limit of 100,000 nodes on alias expansion. The nesting limit protects against a
-stack overflow, which ends the process and cannot be caught; the alias limit protects against an alias bomb. The
-unbounded model loader (`YamlStream.Load`) is never used, and the text is always given as a string. Because the
-deserializer reads only the first document and accepts a repeated key, `CheckEvents` first reads the whole text as
-parsing events (no tree is built, and the same nesting limit applies). It fails, in the order of the text, for a
-syntax error, an alias of an anchor that its own document did not define earlier, a key that a mapping holds twice
-(compared by text, so `a` and `'a'` repeat each other), and, once the rest of the text has been read, a second
-document. Every failure is a `YamlException` with the position of the problem, which `Describe` turns into its reason
-and `At` into a 1-based line and column.
+**LoadDocument** (private, in `SettingsLoader.Yaml.cs`): Loads the text into SharpYaml's node tree (`YamlElement`) with
+`YamlSerializer.Deserialize<YamlElement>` and explicit options: the YAML 1.2 Core schema, a nesting limit of 64 levels,
+and a limit of 100,000 nodes on alias expansion. The nesting limit protects against a stack overflow, which ends the
+process and cannot be caught; the alias limit protects against an alias bomb. The unbounded model loader
+(`YamlStream.Load`) is never used, and the text is always given as a string. Because the deserializer reads only the
+first document and accepts a repeated key, `CheckEvents` first reads the whole text as parsing events (no tree is built,
+and the same nesting limit applies). It fails, in the order of the text, for a syntax error, an alias of an anchor that
+its own document did not define earlier, a key that a mapping holds twice (compared by text, so `a` and `'a'` repeat
+each other, and an alias of a scalar key repeats it), and, once the rest of the text has been read, a second document.
+Every failure is a `YamlException` with the position of the problem, which `Describe` turns into its reason and `At`
+into a 1-based line and column.
 
 **At** (private): Creates a diagnostic at a node or at a mark. SharpYaml counts lines and columns from zero, so
 `At` is the one place where they are converted to the 1-based positions that diagnostics document. A node that

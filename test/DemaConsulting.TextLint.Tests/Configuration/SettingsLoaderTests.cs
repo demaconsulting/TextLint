@@ -703,6 +703,25 @@ public class SettingsLoaderTests
     }
 
     /// <summary>
+    ///     Test that a key given twice, the second time through an alias, is a duplicate.
+    /// </summary>
+    [Fact]
+    public void SettingsLoader_Parse_DuplicateKeyThroughAlias_ReportsErrorAtDuplicate()
+    {
+        // Arrange: a key with an anchor, and the same key used again as an alias
+        const string yaml = "&k files: []\n*k : []\n";
+
+        // Act: parse the text
+        var diagnostic = ParseSingleError(yaml);
+
+        // Assert: the error is at the alias and says what is wrong
+        Assert.Multiple(
+            () => Assert.Equal(2, diagnostic.Line),
+            () => Assert.Equal(1, diagnostic.Column),
+            () => Assert.Contains("Duplicate key", diagnostic.Message));
+    }
+
+    /// <summary>
     ///     Test that a key given twice inside a nested mapping is a duplicate.
     /// </summary>
     [Fact]

@@ -176,6 +176,10 @@ supported. This scenario is tested by `SettingsLoader_Parse_MultipleDocuments_Re
 a duplicate at line 2, column 1 of the second. This scenario is tested by
 `SettingsLoader_Parse_DuplicateKeyQuotedAndPlain_ReportsErrorAtDuplicate`.
 
+**SettingsLoader_Parse_DuplicateKeyThroughAlias_ReportsErrorAtDuplicate**: A key with an anchor, given again as an
+alias on the next line, is a duplicate at line 2, column 1. This scenario is tested by
+`SettingsLoader_Parse_DuplicateKeyThroughAlias_ReportsErrorAtDuplicate`.
+
 **SettingsLoader_Parse_DuplicateKeyInOverride_ReportsErrorAtDuplicate**: A key given twice inside an override is a
 duplicate at the second occurrence. This scenario is tested by
 `SettingsLoader_Parse_DuplicateKeyInOverride_ReportsErrorAtDuplicate`.

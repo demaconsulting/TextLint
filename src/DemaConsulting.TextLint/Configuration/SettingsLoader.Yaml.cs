@@ -120,7 +120,7 @@ public static partial class SettingsLoader
     {
         using var reader = new StringReader(yaml);
         var parser = Parser.CreateParser(reader, MaxNestingDepth);
-        var anchors = new HashSet<string>(StringComparer.Ordinal);
+        var anchors = new Dictionary<string, string?>(StringComparer.Ordinal);
 
         // One entry per open collection: the key set of a mapping, or null for a sequence
         var open = new Stack<MappingKeys?>();
@@ -160,22 +160,28 @@ public static partial class SettingsLoader
             }
 
             // An alias must name an anchor that the document defined earlier
-            if (current is AnchorAlias alias && !anchors.Contains(alias.Value))
+            string? aliasedText = null;
+            if (current is AnchorAlias alias && !anchors.TryGetValue(alias.Value, out aliasedText))
             {
                 throw new YamlException(alias.Start, alias.End, $"Found an alias '*{alias.Value}' referencing an unknown anchor.");
             }
 
+            // A node inside a mapping is alternately a key and a value; a key is the text of a scalar, or of the
+            // scalar that an alias stands for
+            if (open.Count > 0 && open.Peek() is { } keys && keys.NextIsKey())
+            {
+                var keyText = current is Scalar scalarKey ? scalarKey.Value : aliasedText;
+                if (keyText is not null && !keys.Add(keyText))
+                {
+                    throw new YamlException(current.Start, current.End, DuplicateKeyReason);
+                }
+            }
+
+            // An anchor stands for the text of a scalar, and for no text when it is on a collection
             if (current is NodeEvent { Anchor: { Length: > 0 } anchor })
             {
-                anchors.Add(anchor);
+                anchors[anchor] = (current as Scalar)?.Value;
             }
-
-            // A node inside a mapping is alternately a key and a value
-            if (open.Count > 0 && open.Peek() is { } keys && keys.NextIsKey() && current is Scalar key && !keys.Add(key.Value))
-            {
-                throw new YamlException(key.Start, key.End, DuplicateKeyReason);
-            }
-
             // A collection holds the nodes that follow it until its end
             if (current is MappingStart)
             {
@@ -243,7 +249,8 @@ public static partial class SettingsLoader
     /// </summary>
     /// <remarks>
     ///     Keys are compared by their text with an ordinal comparison, whether they are plain or quoted, so
-    ///     <c>a</c> and <c>'a'</c> repeat each other. A key that is not a scalar is never compared. Not thread-safe;
+    ///     <c>a</c> and <c>'a'</c> repeat each other, and an alias of a scalar key repeats that scalar. A key that is
+    ///     not a scalar is never compared. Not thread-safe;
     ///     one instance serves one mapping of one read.
     /// </remarks>
     private sealed class MappingKeys
