@@ -52,6 +52,9 @@ be upgraded without changing the library's public API.
 - **Repeated keys.** A mapping with a repeated key loads, so the loader refuses a repeated key, with its position,
   in the events pass (keys are compared by their text, plain or quoted).
 - **Merge keys.** `<<` is an ordinary key, which the loader reports as an unsupported setting.
+- **Tags.** The deserializer accepts any tag and does not check a Core tag against its value, so the events pass
+  refuses a tag outside the seven tags of the Core schema and a Core tag that does not match its node, with its
+  position, and the readers of a boolean, a whole number, and null honor the tag, so a tag never converts a value.
 - **Positions.** Marks count from zero; the loader converts them to the 1-based line and column of its diagnostics in
   one place.
 

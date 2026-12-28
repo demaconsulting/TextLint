@@ -535,7 +535,7 @@ public static partial class SettingsLoader
     private static bool TryReadBoolean(YamlElement value, out bool result)
     {
         result = false;
-        if (value is not YamlValue { Style: ScalarStyle.Plain, Value: { } text })
+        if (value is not YamlValue { Value: { } text } scalar || !IsUntaggedPlainOrTagged(scalar, BoolTag))
         {
             return false;
         }
@@ -743,7 +743,8 @@ public static partial class SettingsLoader
     private static bool TryReadWholeNumber(YamlElement value, out int number)
     {
         number = 0;
-        return value is YamlValue { Style: ScalarStyle.Plain, Value: { } text } &&
+        return value is YamlValue { Value: { } text } scalar &&
+               IsUntaggedPlainOrTagged(scalar, IntTag) &&
                int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out number) &&
                number >= 1;
     }
@@ -1306,13 +1307,29 @@ public static partial class SettingsLoader
     ///     Determines whether a node is YAML null.
     /// </summary>
     /// <remarks>
-    ///     Only an unquoted scalar can be null, so a quoted <c>"null"</c> is ordinary text.
-    ///     Stateless and thread-safe.
+    ///     An unquoted scalar with no tag can be null, so a quoted <c>"null"</c> is ordinary text; a scalar tagged
+    ///     <c>!!null</c> is null (its text was checked against the tag when the text was read), and a scalar with any
+    ///     other tag is not, so <c>!!str ~</c> is text. Stateless and thread-safe.
     /// </remarks>
     /// <param name="node">The node to test. Must not be null.</param>
-    /// <returns><see langword="true"/> when the node is an unquoted empty value, <c>~</c>, or <c>null</c>.</returns>
+    /// <returns><see langword="true"/> when the node is a null scalar.</returns>
     private static bool IsNull(YamlElement node) =>
-        node is YamlValue { Style: ScalarStyle.Plain } scalar && (scalar.Value is null || NullSpellings.Contains(scalar.Value));
+        node is YamlValue scalar && IsUntaggedPlainOrTagged(scalar, NullTagName) &&
+        (scalar.Scalar.Tag == NullTagName || scalar.Value is null || NullSpellings.Contains(scalar.Value));
+
+    /// <summary>
+    ///     Determines whether a scalar can be read as a value of the type that a tag names.
+    /// </summary>
+    /// <remarks>
+    ///     A scalar with the tag is that type, whatever its quoting; a scalar with no tag is that type only when it
+    ///     is written plain; a scalar with another tag is not. The text is checked by the caller. Stateless and
+    ///     thread-safe.
+    /// </remarks>
+    /// <param name="scalar">The scalar. Must not be null.</param>
+    /// <param name="tag">The resolved Core tag of the type.</param>
+    /// <returns><see langword="true"/> when the scalar may be read as the type.</returns>
+    private static bool IsUntaggedPlainOrTagged(YamlValue scalar, string tag) =>
+        scalar.Scalar.Tag == tag || (string.IsNullOrEmpty(scalar.Scalar.Tag) && scalar.Style == ScalarStyle.Plain);
 
     /// <summary>
     ///     Creates a diagnostic positioned at the start of a node.

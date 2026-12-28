@@ -87,8 +87,14 @@ first document and accepts a repeated key, `CheckEvents` first reads the whole t
 and the same nesting limit applies). It fails, in the order of the text, for a syntax error, an alias of an anchor that
 its own document did not define earlier, a key that a mapping holds twice (compared by text, so `a` and `'a'` repeat
 each other, and an alias of a scalar key repeats it), and, once the rest of the text has been read, a second document.
-Every failure is a `YamlException` with the position of the problem, which `Describe` turns into its reason and `At`
-into a 1-based line and column.
+It also fails, at the node, for a tag outside the Core schema (anything but `!!str`, `!!int`, `!!float`, `!!bool`,
+`!!null`, `!!seq`, and `!!map`) and for a Core tag that does not match its node: `CheckTag` matches the text of a scalar
+with the Core schema rules of the tag (`!!str` fits any text), and a collection with `!!seq` or `!!map` only. A tag
+therefore never converts a value: the readers of a boolean, a whole number, and null (`TryReadBoolean`,
+`TryReadWholeNumber`, and `IsNull`) take a scalar with no tag only when it is written plain, a scalar with the matching
+tag whatever its quoting, and nothing else, so `!!str true` is text. A merge key (`<<`) is an ordinary key and an
+unsupported setting. Every failure is a `YamlException` with the position of the problem, which `Describe` turns into
+its reason and `At` into a 1-based line and column.
 
 **At** (private): Creates a diagnostic at a node or at a mark. SharpYaml counts lines and columns from zero, so
 `At` is the one place where they are converted to the 1-based positions that diagnostics document. A node that
@@ -125,8 +131,10 @@ Mapping rules in detail:
   the item.
 - `enabled` is read exactly as `enableGlobDot` is; anything else is the error `Expected true or false for 'enabled'.`
   at the value.
-- `enableGlobDot` accepts only the unquoted spellings `true`/`True`/`TRUE` and `false`/`False`/`FALSE`;
-  quoted values and YAML 1.1 spellings such as `yes` are errors rather than guesses.
+- `enableGlobDot` accepts only the unquoted spellings `true`/`True`/`TRUE` and `false`/`False`/`FALSE`, or those
+  spellings under the tag `!!bool`;
+  quoted values and YAML 1.1 spellings such as `yes` are errors rather than guesses, and so is a plain spelling under
+  another tag such as `!!str true`.
 - `language` must be a scalar (any other shape is the error `Expected a text value for 'language'.`
   at the value). The text is passed to `SpellingDictionary.ForLanguages`, which accepts one name or a
   comma-separated list, in any letter case and with spaces around the names, and rejects an unsupported
@@ -225,21 +233,19 @@ the mapping is a sequence of small pure steps rather than mutation of a builder.
 
 #### Error Handling
 
-Content problems are converted to diagnostics and never thrown: SharpYaml exceptions for syntax
-errors (including bad indentation and unknown aliases) and the failures that the loader raises itself for
-a repeated key, a second document, and a document nested or expanded beyond the fixed limits, input/output and access
-failures when reading the file, wrong types or shapes, unsupported keys, invalid glob patterns, an
-unsupported language, an unusable word-list entry, an invalid minimum word length or file size, an unusable
+Content problems are converted to diagnostics and never thrown: SharpYaml exceptions for syntax errors (including bad
+indentation and unknown aliases) and the failures that the loader raises itself for a repeated key, a second document, a
+tag outside the Core schema or not matching its node, and a document nested or expanded beyond the fixed limits,
+input/output and access failures when reading the file, wrong types or shapes, unsupported keys, invalid glob patterns,
+an unsupported language, an unusable word-list entry, an invalid minimum word length or file size, an unusable
 `ignoreRegExpList` entry or `patterns` definition, an invalid `ignoreRandomStrings`, `minRandomLength`, or `enabled`,
-and every mistake in an override (the catalog above).
-The `ArgumentException` that `SpellingDictionary.ForLanguages` throws is caught and converted locally,
-because it is the dictionary's way of describing a bad value, not a programming error of the loader. The
-`InvalidPatternException` that `PatternParser.Parse` throws is caught and converted in the same way, using its
-`Reason`, so the diagnostic can name the setting and the position instead of repeating the entry in the exception
-message.
-Only programming errors propagate: a null path throws `ArgumentNullException`, an empty path throws
-`ArgumentException`, and a canceled token throws `OperationCanceledException`. No logging is
-performed; the caller decides how to present diagnostics. The loader is stateless and thread-safe.
+and every mistake in an override (the catalog above). The `ArgumentException` that `SpellingDictionary.ForLanguages`
+throws is caught and converted locally, because it is the dictionary's way of describing a bad value, not a programming
+error of the loader. The `InvalidPatternException` that `PatternParser.Parse` throws is caught and converted in the same
+way, using its `Reason`, so the diagnostic can name the setting and the position instead of repeating the entry in the
+exception message. Only programming errors propagate: a null path throws `ArgumentNullException`, an empty path throws
+`ArgumentException`, and a canceled token throws `OperationCanceledException`. No logging is performed; the caller
+decides how to present diagnostics. The loader is stateless and thread-safe.
 
 #### Dependencies
 

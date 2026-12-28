@@ -146,7 +146,8 @@ sections:
 
               - id: TextLint-Configuration-SettingsLoader-SyntaxErrors
                 title: >-
-                  SettingsLoader shall report malformed YAML as an error at the position where
+                  SettingsLoader shall report malformed YAML, a repeated key, a tag outside the YAML Core
+                  schema, and a Core tag that does not match its value as an error at the position where
                   the problem was detected.
                 justification: |
                   Syntax errors are the most common configuration mistake; the line and column
@@ -163,6 +164,14 @@ sections:
                   - SettingsLoader_Parse_DuplicateKeyThroughAlias_ReportsErrorAtDuplicate
                   - SettingsLoader_Parse_DuplicateKeyInOverride_ReportsErrorAtDuplicate
                   - SettingsLoader_Parse_SameKeyInDifferentMappings_IsNotADuplicate
+                  - SettingsLoader_Parse_TagOutsideCoreSchema_ReportsError
+                  - SettingsLoader_Parse_TagOutsideCoreSchema_ReportsPosition
+                  - SettingsLoader_Parse_CoreTagNotMatchingValue_ReportsError
+                  - SettingsLoader_Parse_CoreTagMatchingValue_IsAccepted
+                  - SettingsLoader_Parse_TagThatDoesNotConvert_ReportsError
+                  - SettingsLoader_Parse_StrTaggedNullSpelling_IsText
+                  - SettingsLoader_Parse_NonDecimalNumber_ReportsError
+                  - SettingsLoader_Parse_NonCoreBoolean_ReportsError
                   - SettingsLoader_Parse_AliasedValueInError_ReportsPositionOfAnchor
                   - SettingsLoader_Parse_NestingBeyondLimit_ReportsError
                   - SettingsLoader_Parse_NestingOneHundredThousandLevels_ReportsErrorWithoutOverflow
