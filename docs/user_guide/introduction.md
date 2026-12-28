@@ -502,6 +502,29 @@ not valid is reported at the value: an unsupported language, a word-list entry t
 cannot be used, an `ignoreRandomStrings` that is not `true` or `false`, or a `minRandomLength` that is not a whole
 number of at least 1.
 
+## YAML Rules
+
+The file is read as strict YAML 1.2 with the Core schema, and nothing outside it is accepted:
+
+- A key given twice in one mapping is an error at the second occurrence.
+- A second document (a `---` after the first) is an error at the start of the second document.
+- A tag must be one of the seven tags of the Core schema (`!!str`, `!!int`, `!!float`, `!!bool`, `!!null`, `!!seq`,
+  `!!map`); any other tag (`!foo`, `!!timestamp`, `!!binary`, a lone `!`) is an error, for example
+  `.textlint.yaml(2,10): error: Encountered an unresolved tag 'tag:yaml.org,2002:timestamp'; only the tags of the YAML Core schema are supported.`
+- A Core tag must match its value: `!!int abc`, `!!bool yes`, `!!null x`, or `!!str` on a list is an error. A tag never
+  converts a value, so `enabled: !!str true` is text, not a boolean, and is reported as such.
+- Only `true`/`True`/`TRUE` and `false`/`False`/`FALSE` are booleans; `yes`, `no`, `on`, `off`, `y`, and `n` are not.
+  Whole numbers are plain decimal digits; `0x10`, `0b101`, `1_000`, and `1:30` are not numbers.
+- A merge key, `<<`, is an unsupported setting like any other key that is not in the table above.
+
+### Behavior changes
+
+Earlier versions accepted these inputs, which the file now rejects: a tag that is outside the Core schema (any tag
+was accepted and ignored), and a Core tag that does not match its value or that changes how a plain value is read
+(`!!str true` was read as the boolean `true`, and `!!int` on text was not checked). The rule behind each is the
+YAML 1.2 Core schema, in which a tag must resolve to a Core type and the node must be a valid value of it. Duplicate
+keys, a second document, YAML 1.1 booleans, and numbers in other bases were already rejected.
+
 ## Glob Patterns
 
 - Use `/` as the path separator on every platform; a backslash is rejected.

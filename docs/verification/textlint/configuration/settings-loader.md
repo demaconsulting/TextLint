@@ -34,6 +34,8 @@ test environment.
   positions, all of them, and no settings are returned.
 - Syntax errors, duplicate keys, tab indentation, unknown aliases, a document nested deeper than 64 levels, and aliases
   that expand to more than 100,000 nodes are reported with a position.
+- A tag outside the YAML Core schema, a Core tag that does not match its value, and a tag that would convert a plain
+  value (`!!str true` for a boolean) are reported, and the YAML 1.1 spellings of booleans and numbers are not read.
 - Every unsupported key is reported by name at its position, case-sensitively, and no settings are returned.
 - Invalid patterns in `files` and `ignorePaths` are reported at the item, naming the pattern and the reason;
   valid brace and bare-name patterns are accepted.
@@ -187,6 +189,34 @@ duplicate at the second occurrence. This scenario is tested by
 **SettingsLoader_Parse_SameKeyInDifferentMappings_IsNotADuplicate**: The same keys in two overrides and at the top
 level are not duplicates, and the file loads. This scenario is tested by
 `SettingsLoader_Parse_SameKeyInDifferentMappings_IsNotADuplicate`.
+
+**SettingsLoader_Parse_TagOutsideCoreSchema_ReportsError**: `!foo`, `!!timestamp`, `!!binary`, `!!set`, and a lone `!`
+on a value, and `!foo` on an unknown key, are each an error on line 1 that names an unresolved tag. This scenario is
+tested by `SettingsLoader_Parse_TagOutsideCoreSchema_ReportsError`.
+
+**SettingsLoader_Parse_CoreTagNotMatchingValue_ReportsError**: `!!int` on text that is not an integer, `!!float` on
+text that is not a number, `!!bool` on `yes` or `1`, `!!null` on text, `!!seq` and `!!map` on a scalar, and `!!str`,
+`!!int`, and `!!map` on a list, and `!!seq` on a mapping, are each an error on line 1 that says the tag does not match
+its value. This scenario is tested by `SettingsLoader_Parse_CoreTagNotMatchingValue_ReportsError`.
+
+**SettingsLoader_Parse_CoreTagMatchingValue_IsAccepted**: Core tags that match their nodes load, and the values are as
+written. This scenario is tested by `SettingsLoader_Parse_CoreTagMatchingValue_IsAccepted`.
+
+**SettingsLoader_Parse_TagThatDoesNotConvert_ReportsError**: `!!str true` for a boolean, `!!int 1` for a boolean,
+`!!str 4` and `!!float 4` for a whole number, and `!!bool true` for a size are not read as the type, so each gives the
+usual error of its setting. This scenario is tested by `SettingsLoader_Parse_TagThatDoesNotConvert_ReportsError`.
+
+**SettingsLoader_Parse_StrTaggedNullSpelling_IsText**: `!!str ~` is the text `~` and not null. This scenario is tested
+by `SettingsLoader_Parse_StrTaggedNullSpelling_IsText`.
+
+**SettingsLoader_Parse_NonDecimalNumber_ReportsError**: `0x10`, `0b101`, `0o17`, `1_000`, `1:30`, and `+4` are not whole
+numbers. This scenario is tested by `SettingsLoader_Parse_NonDecimalNumber_ReportsError`.
+
+**SettingsLoader_Parse_NonCoreBoolean_ReportsError**: `yes`, `No`, `on`, `OFF`, `y`, `n`, `tRuE`, and a quoted `"true"`
+are not booleans. This scenario is tested by `SettingsLoader_Parse_NonCoreBoolean_ReportsError`.
+
+**SettingsLoader_Parse_TagOutsideCoreSchema_ReportsPosition**: A tag on the second line is reported on line 2. This
+scenario is tested by `SettingsLoader_Parse_TagOutsideCoreSchema_ReportsPosition`.
 
 **SettingsLoader_Parse_AliasedValueInError_ReportsPositionOfAnchor**: A negated ignore pattern used twice, once
 through an alias, gives two errors at the same line and column, the position of the anchor. This scenario is tested

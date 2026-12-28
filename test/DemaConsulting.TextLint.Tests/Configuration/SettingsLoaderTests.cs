@@ -741,6 +741,181 @@ public class SettingsLoaderTests
     }
 
     /// <summary>
+    ///     Test that a tag outside the YAML Core schema is reported at the node that carries it.
+    /// </summary>
+    /// <param name="yaml">The settings text.</param>
+    [Theory]
+    [InlineData("version: !foo 0.2\n")]
+    [InlineData("version: !!timestamp 2001-12-14\n")]
+    [InlineData("version: !!binary alpha\n")]
+    [InlineData("version: ! 0.2\n")]
+    [InlineData("files: !!set [a]\n")]
+    [InlineData("unknown: !foo x\n")]
+    public void SettingsLoader_Parse_TagOutsideCoreSchema_ReportsError(string yaml)
+    {
+        // Act: parse the text
+        var diagnostic = ParseSingleError(yaml);
+
+        // Assert: the error is on the first line and says that the tag is not supported
+        Assert.Multiple(
+            () => Assert.Equal(1, diagnostic.Line),
+            () => Assert.Contains("unresolved tag", diagnostic.Message));
+    }
+
+    /// <summary>
+    ///     Test that a Core tag that does not match its node is reported at the node.
+    /// </summary>
+    /// <param name="yaml">The settings text.</param>
+    [Theory]
+    [InlineData("version: !!int abc\n")]
+    [InlineData("version: !!int 1.5\n")]
+    [InlineData("version: !!float abc\n")]
+    [InlineData("version: !!bool yes\n")]
+    [InlineData("version: !!bool 1\n")]
+    [InlineData("version: !!null x\n")]
+    [InlineData("version: !!seq x\n")]
+    [InlineData("version: !!map x\n")]
+    [InlineData("files: !!str [a]\n")]
+    [InlineData("files: !!int [a]\n")]
+    [InlineData("files: !!map [a]\n")]
+    [InlineData("overrides: !!seq {a: b}\n")]
+    public void SettingsLoader_Parse_CoreTagNotMatchingValue_ReportsError(string yaml)
+    {
+        // Act: parse the text
+        var diagnostic = ParseSingleError(yaml);
+
+        // Assert: the error is on the first line and says that the tag does not match
+        Assert.Multiple(
+            () => Assert.Equal(1, diagnostic.Line),
+            () => Assert.Contains("does not match its value", diagnostic.Message));
+    }
+
+    /// <summary>
+    ///     Test that a Core tag that matches its value is accepted and does not change the value.
+    /// </summary>
+    [Fact]
+    public void SettingsLoader_Parse_CoreTagMatchingValue_IsAccepted()
+    {
+        // Arrange: tags of the Core schema that each match their node
+        const string yaml =
+            "version: !!str 0.2\n" +
+            "enabled: !!bool true\n" +
+            "minWordLength: !!int 4\n" +
+            "language: !!str en-US\n" +
+            "ignoreWords: !!seq [alpha]\n" +
+            "maxFileSize: !!str 500K\n" +
+            "enableGlobDot: !!null\n";
+
+        // Act: parse the text
+        var result = SettingsLoader.Parse(yaml, Source);
+
+        // Assert: the file loads with the values as written
+        Assert.Multiple(
+            () => Assert.True(result.Succeeded, string.Join("; ", result.Diagnostics.Select(d => d.Message))),
+            () => Assert.Equal("0.2", result.Settings!.Version),
+            () => Assert.True(result.Settings!.Enabled),
+            () => Assert.Equal(4, result.Settings!.MinWordLength),
+            () => Assert.Equal(500L * 1024, result.Settings!.MaxFileSize),
+            () => Assert.False(result.Settings!.EnableGlobDot));
+    }
+
+    /// <summary>
+    ///     Test that a tag of text does not turn a plain boolean, number, or null into a value of that type.
+    /// </summary>
+    /// <param name="yaml">The settings text.</param>
+    /// <param name="message">The message of the error.</param>
+    [Theory]
+    [InlineData("enabled: !!str true\n", "Expected true or false for 'enabled'.")]
+    [InlineData("enableGlobDot: !!int 1\n", "Expected true or false for 'enableGlobDot'.")]
+    [InlineData("minWordLength: !!str 4\n", "Expected a whole number of at least 1 for 'minWordLength'.")]
+    [InlineData("minRandomLength: !!float 4\n", "Expected a whole number of at least 1 for 'minRandomLength'.")]
+    [InlineData("maxFileSize: !!bool true\n", "Expected a size such as 100000, 500K, or 1.5MB (units B, K, KB, M, MB, G, GB) or 0 for no limit, for 'maxFileSize'.")]
+    public void SettingsLoader_Parse_TagThatDoesNotConvert_ReportsError(string yaml, string message)
+    {
+        // Act: parse the text
+        var diagnostic = ParseSingleError(yaml);
+
+        // Assert: the value is not read as the type, so the usual error is reported
+        Assert.Equal(message, diagnostic.Message);
+    }
+
+    /// <summary>
+    ///     Test that a plain text that is null in a text-only tag is not null.
+    /// </summary>
+    [Fact]
+    public void SettingsLoader_Parse_StrTaggedNullSpelling_IsText()
+    {
+        // Arrange: a version that is the text ~ and not null
+        const string yaml = "version: !!str ~\n";
+
+        // Act: parse the text
+        var result = SettingsLoader.Parse(yaml, Source);
+
+        // Assert: the version is the text
+        Assert.Equal("~", result.Settings!.Version);
+    }
+
+    /// <summary>
+    ///     Test that the YAML 1.1 spellings of a number are not whole numbers.
+    /// </summary>
+    /// <param name="spelling">The spelling of the number.</param>
+    [Theory]
+    [InlineData("0x10")]
+    [InlineData("0b101")]
+    [InlineData("0o17")]
+    [InlineData("1_000")]
+    [InlineData("1:30")]
+    [InlineData("+4")]
+    public void SettingsLoader_Parse_NonDecimalNumber_ReportsError(string spelling)
+    {
+        // Act: parse the text
+        var diagnostic = ParseSingleError($"minWordLength: {spelling}\n");
+
+        // Assert: the value is not a whole number
+        Assert.Equal("Expected a whole number of at least 1 for 'minWordLength'.", diagnostic.Message);
+    }
+
+    /// <summary>
+    ///     Test that the YAML 1.1 spellings of a boolean are not booleans.
+    /// </summary>
+    /// <param name="spelling">The spelling of the boolean.</param>
+    [Theory]
+    [InlineData("yes")]
+    [InlineData("No")]
+    [InlineData("on")]
+    [InlineData("OFF")]
+    [InlineData("y")]
+    [InlineData("n")]
+    [InlineData("tRuE")]
+    [InlineData("\"true\"")]
+    public void SettingsLoader_Parse_NonCoreBoolean_ReportsError(string spelling)
+    {
+        // Act: parse the text
+        var diagnostic = ParseSingleError($"enabled: {spelling}\n");
+
+        // Assert: the value is not a boolean
+        Assert.Equal("Expected true or false for 'enabled'.", diagnostic.Message);
+    }
+
+    /// <summary>
+    ///     Test that the position of a tag error is the one-based position of its node.
+    /// </summary>
+    [Fact]
+    public void SettingsLoader_Parse_TagOutsideCoreSchema_ReportsPosition()
+    {
+        // Arrange: a tag on the second line
+        const string yaml = "enabled: true\nversion: !foo 0.2\n";
+
+        // Act: parse the text
+        var diagnostic = ParseSingleError(yaml);
+
+        // Assert: the error is on the second line, at a column of that line
+        Assert.Multiple(
+            () => Assert.Equal(2, diagnostic.Line),
+            () => Assert.InRange(diagnostic.Column ?? 0, 10, 18));
+    }
+
+    /// <summary>
     ///     Test that the same key in different mappings is not a duplicate.
     /// </summary>
     [Fact]

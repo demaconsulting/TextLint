@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Text.RegularExpressions;
 using SharpYaml;
 using SharpYaml.Events;
 using SharpYaml.Model;
@@ -43,11 +44,13 @@ namespace DemaConsulting.TextLint.Configuration;
 ///         before it gets here.
 ///     </para>
 ///     <para>
-///         The deserializer reads only the first document and accepts a repeated key, so the whole text is first
-///         read as parsing events (no tree is built): that finds a syntax error anywhere, an alias of an anchor that
-///         its document did not define earlier, a repeated key in any mapping, and a second document, which are
+///         The deserializer reads only the first document and accepts a repeated key and any tag, so the whole text
+///         is first read as parsing events (no tree is built): that finds a syntax error anywhere, an alias of an
+///         anchor that its document did not define earlier, a repeated key in any mapping, a tag outside the YAML 1.2
+///         Core schema or a Core tag that does not match its node, and a second document, which are
 ///         reported as <see cref="YamlException"/> with the position of the problem, as the loader has always
-///         reported them. The class is stateless and thread-safe.
+///         reported them. A merge key (<c>&lt;&lt;</c>) is an ordinary key, so it is reported as an unsupported
+///         setting. The class is stateless and thread-safe.
 ///     </para>
 /// </remarks>
 public static partial class SettingsLoader
@@ -71,6 +74,68 @@ public static partial class SettingsLoader
     ///     The reason given for a stream of more than one document.
     /// </summary>
     private const string MultipleDocumentsReason = "Multiple YAML documents are not supported; use a single document.";
+
+    /// <summary>
+    ///     The start of the resolved name of every tag of the YAML 1.2 Core schema (<c>!!str</c> and its siblings).
+    /// </summary>
+    private const string CoreTagPrefix = "tag:yaml.org,2002:";
+
+    /// <summary>
+    ///     The resolved tag of a string.
+    /// </summary>
+    private const string StrTag = CoreTagPrefix + "str";
+
+    /// <summary>
+    ///     The resolved tag of an explicit null.
+    /// </summary>
+    private const string NullTagName = CoreTagPrefix + "null";
+
+    /// <summary>
+    ///     The resolved tag of a boolean.
+    /// </summary>
+    private const string BoolTag = CoreTagPrefix + "bool";
+
+    /// <summary>
+    ///     The resolved tag of an integer.
+    /// </summary>
+    private const string IntTag = CoreTagPrefix + "int";
+
+    /// <summary>
+    ///     The resolved tag of a floating-point number.
+    /// </summary>
+    private const string FloatTag = CoreTagPrefix + "float";
+
+    /// <summary>
+    ///     The resolved tag of a sequence.
+    /// </summary>
+    private const string SeqTag = CoreTagPrefix + "seq";
+
+    /// <summary>
+    ///     The resolved tag of a mapping.
+    /// </summary>
+    private const string MapTag = CoreTagPrefix + "map";
+
+    /// <summary>
+    ///     The names of the tags of the Core schema, after <see cref="CoreTagPrefix"/>.
+    /// </summary>
+    private static readonly HashSet<string> CoreTagNames = new(StringComparer.Ordinal)
+    {
+        "null", "bool", "int", "float", "str", "seq", "map",
+    };
+
+    /// <summary>
+    ///     Matches the integers of the Core schema: decimal, <c>0o</c> octal, and <c>0x</c> hexadecimal.
+    /// </summary>
+    /// <returns>The regular expression.</returns>
+    [GeneratedRegex(@"^(?:[-+]?[0-9]+|0o[0-7]+|0x[0-9a-fA-F]+)\z", RegexOptions.CultureInvariant)]
+    private static partial Regex IntegerPattern();
+
+    /// <summary>
+    ///     Matches the floating-point numbers of the Core schema, including the infinities and not-a-number.
+    /// </summary>
+    /// <returns>The regular expression.</returns>
+    [GeneratedRegex(@"^(?:[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)(?:[eE][-+]?[0-9]+)?|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))\z", RegexOptions.CultureInvariant)]
+    private static partial Regex FloatPattern();
 
     /// <summary>
     ///     Loads the single document of the text.
@@ -159,6 +224,12 @@ public static partial class SettingsLoader
                 awaitingSecondRoot = false;
             }
 
+            // A tag must be one of the Core schema, and must suit the node that carries it
+            if (current is NodeEvent { Tag: { Length: > 0 } tag } tagged)
+            {
+                CheckTag(tag, tagged);
+            }
+
             // An alias must name an anchor that the document defined earlier
             string? aliasedText = null;
             if (current is AnchorAlias alias && !anchors.TryGetValue(alias.Value, out aliasedText))
@@ -197,6 +268,50 @@ public static partial class SettingsLoader
         if (secondRoot is { } second)
         {
             throw new YamlException(second, second, MultipleDocumentsReason);
+        }
+    }
+
+    /// <summary>
+    ///     Checks that the tag of a node is a tag of the YAML 1.2 Core schema and that the node suits it.
+    /// </summary>
+    /// <remarks>
+    ///     A tag outside the Core schema (<c>!foo</c>, <c>!!timestamp</c>, <c>!!binary</c>, or the non-specific
+    ///     <c>!</c>) is refused, as is a Core tag that does not match the node: <c>!!int</c> on text that is not an
+    ///     integer, <c>!!bool</c> on text that is not <c>true</c> or <c>false</c>, <c>!!float</c> on text that is
+    ///     not a number, <c>!!null</c> on text that is not a null spelling, <c>!!str</c> on a collection, and
+    ///     <c>!!seq</c> or <c>!!map</c> on any other kind of node. The tag never converts a value, so the match is
+    ///     against the Core schema rules of the text as written. Stateless and thread-safe.
+    /// </remarks>
+    /// <param name="tag">The resolved tag. Must not be null or empty.</param>
+    /// <param name="node">The event of the node that carries the tag. Must not be null.</param>
+    /// <exception cref="YamlException">Thrown when the tag is not allowed on the node.</exception>
+    private static void CheckTag(string tag, NodeEvent node)
+    {
+        // The text of a scalar is matched against the rules of the tag; a collection has no text to match
+        var text = (node as Scalar)?.Value ?? string.Empty;
+        var matches = node switch
+        {
+            Scalar => tag switch
+            {
+                StrTag => true,
+                NullTagName => NullSpellings.Contains(text),
+                BoolTag => TrueSpellings.Contains(text) || FalseSpellings.Contains(text),
+                IntTag => IntegerPattern().IsMatch(text),
+                FloatTag => FloatPattern().IsMatch(text),
+                _ => false,
+            },
+            MappingStart => tag == MapTag,
+            SequenceStart => tag == SeqTag,
+            _ => false,
+        };
+
+        if (!matches)
+        {
+            var known = tag.StartsWith(CoreTagPrefix, StringComparison.Ordinal) && CoreTagNames.Contains(tag[CoreTagPrefix.Length..]);
+            var reason = known
+                ? $"The tag '{tag}' does not match its value; the YAML Core schema does not convert a value."
+                : $"Encountered an unresolved tag '{tag}'; only the tags of the YAML Core schema are supported.";
+            throw new YamlException(node.Start, node.End, reason);
         }
     }
 
