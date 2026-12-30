@@ -22,5 +22,5 @@ an OTS item. It is a runtime dependency of the tool only; the library does not u
 `Validation` is the only unit that uses the package. It builds a `TestResults` collection while the
 self-tests run, serializes it in the format selected by the extension of the results path, and
 writes the text to that path. No TestResults type appears in a public signature of the tool. The
-package version is pinned in the project file; upgrading it requires re-running the validation
-tests and a review of this design.
+package has a plain (minimum) version in the project file; a newer release is checked by the validation
+tests.

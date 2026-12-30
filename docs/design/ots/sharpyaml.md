@@ -33,10 +33,10 @@ deserializer for the settings, which would make the library reflection-dependent
 
 ### Integration Pattern
 
-SharpYaml is consumed as an exact-pin package reference of the library. `SettingsLoader` is the only unit that uses
-it, in its `SettingsLoader.Yaml.cs` part (see *SettingsLoader Design*): each load reads the settings text as events
-once, to find what the tree does not check, and then builds the tree with the bounded deserializer, and the rest of
-the loader maps the nodes onto settings by hand. No state is shared between loads and nothing needs disposal or
+SharpYaml is consumed as a package reference with a plain (minimum) version in the library. `SettingsLoader` is the only
+unit that uses it, in its `SettingsLoader.Yaml.cs` part (see *SettingsLoader Design*): each load reads the settings text
+as events once, to find what the tree does not check, and then builds the tree with the bounded deserializer, and the
+rest of the loader maps the nodes onto settings by hand. No state is shared between loads and nothing needs disposal or
 initialization. SharpYaml types are confined to `SettingsLoader` and appear in no public signature, so the package can
 be upgraded without changing the library's public API.
 
@@ -58,9 +58,9 @@ be upgraded without changing the library's public API.
 - **Positions.** Marks count from zero; the loader converts them to the 1-based line and column of its diagnostics in
   one place.
 
-The package version is an exact pin because the behavior that the loader relies on (the limits, the reasons and
-positions of errors) can change between releases. An upgrade is a deliberate change that, in the same change, reviews
-the license in the package SBOM and the license conclusion of the project files, and updates this design, the OTS
-requirements, and the verification evidence. The exact pin also becomes an exact-version dependency of the
-`DemaConsulting.TextLint` package, so a consumer that references another SharpYaml version gets a NuGet version
-conflict to resolve.
+The package reference is a plain (minimum) version. The behavior that the loader relies on (the limits, the reasons and
+positions of errors) can change between releases, so the settings loader tests that the OTS requirements name check it,
+and a release that changes it fails them. The license conclusion of the project files carries no version, and its
+declared license is the guard: if a release declares another license, the build warns and the license is reviewed
+again. The plain version is a minimum in the `DemaConsulting.TextLint` package, so a consumer can use a newer SharpYaml
+release.

@@ -18,8 +18,8 @@ transitive evidence from the library test suite rather than by a dedicated OTS t
 settings loader unit tests parse real YAML text with the real library, and each scenario below names a
 specific test whose outcome can only be correct if the library behaves as required. A passing run of those
 tests on every supported platform is the evidence that all three requirements are satisfied. SharpYaml is not
-mocked anywhere in the library tests. The version is an exact pin, so an upgrade is a deliberate change that re-runs
-these tests and reviews the evidence below.
+mocked anywhere in the library tests. The version is a plain (minimum) version, so a newer release is
+checked by re-running these tests, which fail when the behavior changes.
 
 ### Test Scenarios
 
