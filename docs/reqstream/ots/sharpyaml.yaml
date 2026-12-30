@@ -3,7 +3,7 @@
 #
 # Requirements for the SharpYaml functionality the library relies on to read .textlint.yaml: the node tree and
 # parsing events with their positions, and the nesting and alias limits that make an untrusted file safe to read.
-# SharpYaml is a runtime dependency with an exact version pin; its evidence is the library test suite that exercises it
+# SharpYaml is a runtime dependency with a plain (minimum) version; its evidence is the library test suite that exercises it
 # (see the SharpYaml verification document).
 
 sections:
